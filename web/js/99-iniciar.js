@@ -22,7 +22,7 @@ const timer=setTimeout(()=>{if(!usuOk){if(!db){usuOk=donoOk=true;liberarTudo()}e
       if(!document.activeElement?.closest?.('#rbody,#f'))refresh()},()=>{});
     db.collection('avisos').onSnapshot(snap=>{avisos=toRows(snap);renderAvisos()},()=>{});
     db.collection('rotasdia').onSnapshot(snap=>{rotasInfo=Object.fromEntries(toRows(snap).map(x=>[x.id,x]));if(document.body.dataset.v==='rota'&&!document.activeElement?.closest?.('#rbody select,#rbody input'))renderRota()},()=>{});
-    db.collection('endpadrao').onSnapshot(snap=>{endPadrao=toRows(snap);if(rTab==='padrao'&&document.body.dataset.v==='rota'&&!document.activeElement?.closest?.('#epF'))renderPadrao(true)},()=>{});
+    db.collection('endpadrao').onSnapshot(snap=>{endPadrao=toRows(snap);if(((rTab==='padrao'&&document.body.dataset.v==='rota')||(document.body.dataset.v==='cadastro'&&$('#cadPadrao')))&&!document.activeElement?.closest?.('#epF'))renderPadrao(true)},()=>{});
     db.collection('clientes').onSnapshot(snap=>{clientes=toRows(snap);sugerirClientes();if(rTab==='clientes'&&document.body.dataset.v==='rota')renderClientes()},()=>{});
     col=db.collection('pedidos');
     ouvirPedidos();

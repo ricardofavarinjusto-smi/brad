@@ -556,13 +556,14 @@ async function importarPadrao(){
   if(rTab==='padrao'&&document.body.dataset.v==='rota')renderPadrao();
 }
 
+const epAlvo=()=>document.body.dataset.v==='cadastro'&&$('#cadPadrao')||$('#rbody');
 function renderPadrao(soLista){
   const q=normN(epq);
   const ls=endPadrao.filter(e=>!q||normN([e.cod,e.nome,e.endereco,e.cidade].join(' ')).includes(q)).sort((a,b)=>(+a.cod||0)-(+b.cod||0));
   const lista=ls.length?ls.map(e=>`<div class="eprow"><div class="epinfo"><b>${esc(e.cod)} · ${esc(e.nome||'—')}</b><span>${esc([e.endereco,e.cidade].filter(Boolean).join(' · ')||'—')}</span>${e.localGps?`<span class="gpsok">GPS ${esc(e.localGps)}</span>`:''}${e.obs?`<small class="meta">${esc(e.obs)}</small>`:''}
     <div class="row" style="gap:6px"><button class="btn" data-epe="${esc(e.id)}">Editar</button><button class="btn" data-epd="${esc(e.id)}">Remover</button></div></div>${cmHtml(epPseudo(e))}</div>`).join(''):`<p class="meta">${endPadrao.length?'Nenhum endereço encontrado.':'Nenhum endereço padrão cadastrado ainda.'}</p>`;
   if(soLista&&$('#eplist')){$('#eplist').innerHTML=lista;return cmObservar()}
-  $('#rbody').innerHTML=`<div class="box" style="gap:8px"><h2>Endereços padrão</h2>
+  epAlvo().innerHTML=`<div class="box" style="gap:8px"><h2>Endereços padrão</h2>
     <p class="meta" style="margin:0">Endereço e GPS fixos de cada cliente, pelo código. Quando um pedido chega com o código do cliente, o app já preenche esse endereço e o GPS.</p>
     ${eu.perms?'':`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn" id="epImp" ${epRodando?'disabled':''}>${epRodando?'Importando…':`Importar dos pedidos já entregues (${epCandidatos().length})`}</button><span class="meta">Usa só pedidos já entregues: lê o código do cliente nas fotos e cria o cadastro com o endereço/GPS onde foi entregue. Ignora entregas na Parisfer e na BR Ferro e Aço Medianeira e não altera cadastros que já existem.</span></div>`}
     <div id="epLog" style="display:grid;gap:6px">${epLog}</div>

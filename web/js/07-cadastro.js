@@ -49,14 +49,16 @@ function renderCad(){
     coladores:()=>bloco('coladores','Equipe da colagem','<label style="grid-column:1/-1">Nome<input data-cv="col" placeholder="Nome de quem trabalha na colagem"></label>','Aparecem como botões ao confirmar uma colagem (total ou parcial).'),
     cortadores:()=>bloco('cortadores','Equipe do corte','<label style="grid-column:1/-1">Nome<input data-cv="cor" placeholder="Nome de quem trabalha no corte"></label>','Equipe do setor de corte.'),
     migracao:()=>blocoMigracao(),
+    endpadrao:()=>'<div id="cadPadrao"></div>',
     usuarios:()=>`<div class="cadnav usub">${[['usuarios','Usuários',usuarios.length],['funcoes','Funções',funcoes.length]].map(([k,n,c])=>`<button type="button" class="cadb ${uSub===k?'on':''}" data-usub="${k}">${n} <small>${c}</small></button>`).join('')}</div>`+(uSub==='funcoes'?blocoFuncoes():blocoUsuarios()+blocoVend())};
   const FUNC=[['vendedores','Vendedores'],['motoristas','Motoristas'],['coladores','Equipe colagem'],['cortadores','Equipe corte']];
-  const TOP=[['veiculos','Veículos'],['rotas','Rotas'],['usuarios','Usuários e liberações'],...(eu.perms?[]:[['migracao','Migração']])];if(cadSec==='func')cadSec='usuarios';
+  const TOP=[['veiculos','Veículos'],['rotas','Rotas'],['endpadrao','Endereços padrão'],['usuarios','Usuários e liberações'],...(eu.perms?[]:[['migracao','Migração']])];if(cadSec==='func')cadSec='usuarios';
   const ativo=cadSec==='func'?cadSub:cadSec;
   $('#cadBody').innerHTML=(cadMsg?`<p class="msg ok">${cadMsg}</p>`:'')+
-    `<div class="cadnav">${TOP.map(([k,n])=>`<button type="button" class="cadb ${cadSec===k?'on':''}" data-csec="${k}">${n}${k==='func'||k==='migracao'?'':` <small>${k==='usuarios'?usuarios.length:listaCad(k).length}</small>`}</button>`).join('')}</div>`+
+    `<div class="cadnav">${TOP.map(([k,n])=>`<button type="button" class="cadb ${cadSec===k?'on':''}" data-csec="${k}">${n}${k==='func'||k==='migracao'?'':` <small>${k==='usuarios'?usuarios.length:k==='endpadrao'?endPadrao.length:listaCad(k).length}</small>`}</button>`).join('')}</div>`+
     B[ativo]();
   cadMsg='';marcarMaster();
+  if(ativo==='endpadrao')renderPadrao();
 }
 $('#cadBody').onclick=async e=>{
   const t=e.target.closest('button');if(!t)return;
