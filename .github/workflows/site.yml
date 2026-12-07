@@ -1,0 +1,38 @@
+# Publica o app (pasta web/) no GitHub Pages.
+#  - branch "main"  -> endereço oficial   https://<usuario>.github.io/brad/
+#  - branch "teste" -> versão de teste    https://<usuario>.github.io/brad/teste/
+# Os apps de Android e Windows abrem o endereço oficial, então atualizam sozinhos a cada publicação.
+name: Publicar app
+on:
+  push:
+    branches: [main, teste]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: oficial }
+      - name: Versão de teste (se existir)
+        run: git -C oficial fetch origin teste:teste 2>/dev/null && git -C oficial worktree add ../teste teste || echo "sem branch teste"
+      - name: Ícones
+        run: pip install pillow && cd oficial && python3 scripts/icones.py
+      - name: Montar site
+        run: |
+          mkdir site && cp -r oficial/web/. site/
+          if [ -d teste/web ]; then mkdir -p site/teste && cp -r teste/web/. site/teste/; fi
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4

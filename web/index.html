@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a5cff">
+<title>Brad — Pedidos e Entregas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a5cff">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1><span id="modTit">Pedidos e Entregas</span><small>BR Ferro e Aço</small></h1>
+    <select class="sel" id="loja" aria-label="Loja">
+      <option value="">Todas as lojas</option><option value="Matriz">Matriz (São Miguel do Iguaçu)</option><option>Medianeira</option><option>Foz</option>
+    </select>
+  </div>
+  <nav class="who" id="nav" aria-label="Módulos"><span id="quem" style="font-weight:700"></span><span class="roflag">SOMENTE VISUALIZAÇÃO</span><button id="sino" type="button" hidden aria-label="Avisos"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z" fill="currentColor"/><path d="M10 21a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="sinoN" hidden>0</span></button><button data-m="consulta">Consulta</button><button data-m="relatorio">Relatório</button><button data-m="cadastro">Cadastro</button><button data-m="processos">Processos</button><button id="modBtn" type="button" hidden>☰ Módulos</button><button id="sair" hidden>Sair</button></nav>
+  <div class="sum" id="sum"></div>
+</header>
+<main>
+  <section id="setor">
+    <div id="spainel"></div>
+    <form class="box" id="fsetor">
+      <h2 id="stit"></h2>
+      <label id="slab">Nº do pedido<input id="snum" class="big" inputmode="numeric" autocomplete="off" required></label>
+      <button class="btn pri" type="submit" id="sbtn"></button>
+      <p class="msg" id="smsg" hidden></p>
+    </form>
+    <h3 class="sub" id="sfila"></h3>
+    <div class="list" id="slist"></div>
+    <div id="sextra" style="margin-top:18px;display:grid;gap:10px"></div>
+    <div id="sfeitos" style="margin-top:18px"></div>
+  </section>
+  <section id="modulos"></section>
+  <section id="entregas"></section>
+  <section id="login">
+    <div class="loginwrap">
+      <div class="marca">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="20" width="34" height="24" rx="3" fill="#fff"/><path d="M40 27h10l8 9v8H40z" fill="#fff" opacity=".85"/><circle cx="17" cy="47" r="6" fill="#0e1116" stroke="#fff" stroke-width="3"/><circle cx="49" cy="47" r="6" fill="#0e1116" stroke="#fff" stroke-width="3"/><path d="M12 27h22M12 33h16" stroke="#0a5cff" stroke-width="3" stroke-linecap="round"/></svg>
+        <div><b>BR Ferro e Aço</b><span>Pedidos e Entregas</span></div>
+      </div>
+      <p class="empty" id="lcarr">Carregando…</p>
+      <form class="box" id="flogin" hidden>
+        <h2>Entrar</h2>
+        <label>Usuário<input id="lusr" autocomplete="username" autocapitalize="none" required></label>
+        <label>Senha<input id="lsen" type="password" autocomplete="current-password" required></label>
+        <label class="chk"><input type="checkbox" id="llembrar" checked> Manter conectado neste aparelho</label>
+        <button class="btn pri" type="submit">Entrar</button>
+        <p class="msg" id="lmsg" hidden></p>
+      </form>
+      <form class="box" id="fsetup" hidden>
+        <h2>Primeiro acesso</h2>
+        <p class="meta" style="margin:0">Crie o seu usuário master. Com ele você entra no app e cadastra os usuários da equipe em Cadastro → Usuários.</p>
+        <label>Seu nome<input id="snome" required></label>
+        <label>Usuário<input id="slog" autocapitalize="none" autocomplete="username" required></label>
+        <label>Senha<input id="ssen" type="password" autocomplete="new-password" required></label>
+        <button class="btn pri" type="submit">Criar e entrar</button>
+        <p class="msg err" id="smsg2" hidden></p>
+      </form>
+      <p class="msg" id="lvazio" hidden>O app ainda não tem usuários cadastrados. Peça ao administrador para criar o seu usuário.</p>
+      <p class="meta" id="ldono" hidden style="text-align:center">Você é o dono do app. <button class="linkbtn" id="ldonoBtn" type="button">Entrar sem senha</button></p>
+    </div>
+  </section>
+  <section id="cadastro"><div id="cadBody"></div></section>
+  <section id="processos"><div id="procBody"></div></section>
+  <section id="relatorio">
+    <div class="box">
+      <h2>Relatório de entregas</h2>
+      <div class="tabs" id="relPres" style="flex-wrap:wrap;padding:0"><button data-pr="hoje">Hoje</button><button data-pr="semana">Esta semana</button><button data-pr="mes">Este mês</button><button data-pr="mesant">Mês passado</button><button data-pr="30">Últimos 30 dias</button></div>
+      <div class="g2"><label>De<input type="date" id="relDe"></label><label>Até<input type="date" id="relAte"></label></div>
+      <label>Veículo<select id="relVeic"></select></label>
+    </div>
+    <div class="tiles" id="relTiles"></div>
+    <div id="relBody"></div>
+    <div class="ract"><button class="btn" id="relCsv" hidden>Baixar planilha do período</button></div>
+    <div class="box" style="margin-top:18px">
+      <h2>Telhas por dia de entrega</h2>
+      <p class="meta" style="margin:0" id="telDesc"></p>
+      <div class="g2"><label>De<input type="date" id="telDe"></label><label>Até<input type="date" id="telAte"></label></div>
+      <label class="chk"><input type="checkbox" id="telAtr" checked> Incluir pedidos atrasados (data já passou e não foram entregues)</label>
+      <label>Mostrar<select id="telModo"><option value="falta">Telhas de pedidos ainda não colados</option><option value="todas">Todas as telhas programadas</option></select></label>
+      <label class="chk" id="telEntL" hidden><input type="checkbox" id="telEnt"> Incluir pedidos já entregues</label>
+    </div>
+    <div id="telBody"></div>
+    <div class="ract"><button class="btn" id="telCsv" hidden>Baixar planilha de telhas</button></div>
+  </section>
+  <section id="consulta">
+    <form class="box" id="fcons">
+      <h2>Situação do pedido</h2>
+      <label>Nº do pedido<input id="cnum" class="big" inputmode="numeric" autocomplete="off" required></label>
+      <button class="btn pri" type="submit">Consultar</button>
+    </form>
+    <div id="cres"></div>
+  </section>
+  <section id="lista">
+    <p class="hint" id="phint">No computador: tire o print do pedido e cole aqui com Ctrl+V (ou arraste a imagem para a tela).</p>
+    <div class="ract" style="margin-bottom:0"><button class="btn pri" id="envBtn">Enviar pedido para…</button></div>
+    <div class="tools"><input id="q" type="search" placeholder="Buscar cliente, nº, cidade, item…" aria-label="Buscar"></div>
+    <div class="tabs" id="tabs" role="toolbar" aria-label="Filtrar por status"></div>
+    <div class="list" id="list"><p class="empty">Carregando pedidos…</p></div>
+  </section>
+  <section id="rota">
+    <div class="tiles" id="rstats"></div>
+    <div class="tabs" id="rtabs"><button data-rt="rotas">Rotas</button><button data-rt="clientes" class="somaster">Clientes salvos</button><button data-rt="padrao" class="somaster">Endereços padrão</button></div>
+    <div id="rbody"></div>
+  </section>
+  <p class="note" id="mode"></p>
+</main>
+<div class="bar">
+  <button class="btn sec" id="vrota">Rota do dia</button>
+  <button class="btn pri" id="foto">Foto / print do pedido</button>
+  <button class="btn sec" id="novo">+ Manual</button>
+</div>
+<input type="file" id="ffoto" accept="image/*" hidden>
+<input type="file" id="fmid" accept="image/*,video/*" multiple hidden>
+<dialog id="zoom"><img alt="Foto do pedido" id="zimg"><button id="zclose">Fechar</button></dialog>
+
+<dialog id="dlg">
+  <form id="f">
+    <h2 id="ftit">Novo pedido</h2>
+    <div class="foto" id="fbox" hidden><span class="wmk"><img id="fimg" alt="Foto do pedido"></span><p id="fmsg"></p></div>
+    <div id="confBox" class="full confbox" hidden></div>
+    <div id="dataAviso" class="full msg err" hidden></div>
+    <div id="vendAviso" class="full msg err" hidden></div>
+    <label>Rota<select name="rota" required></select></label>
+    <label>Data da entrega<input name="data" type="date" required></label>
+    <label>Saída da rota no dia<select name="saida"></select></label>
+    <label class="full" id="nrL" hidden>Nome da nova rota<input id="nrota" placeholder="Ex.: CASCAVEL" autocapitalize="characters"></label>
+    <label>Cód. cliente<input name="codCliente" inputmode="numeric" autocomplete="off" placeholder="Ex.: 4521"></label>
+    <label>Cliente<input name="cliente" required autocomplete="off" list="clidl"><datalist id="clidl"></datalist></label>
+    <label>WhatsApp do cliente<input name="telefone" inputmode="tel" placeholder="45 99999-9999"></label>
+    <label>Cidade<select name="cidade"></select></label>
+    <label class="full">Endereço de entrega (usado na rota)<input name="endereco" placeholder="Rua, número, bairro"></label>
+    <label>Endereço veio de<select name="fonte"><option value="cab">Cabeçalho do pedido</option><option value="obs">Observação do pedido</option><option value="gps">GPS / Mapa (grupo de WhatsApp)</option><option value="padrao">Endereço padrão do cliente</option></select></label>
+    <label>Localização do grupo "mapas BR Ferro e Aço"<input name="localGps" placeholder="Ex.: -25.13928, -54.21955 ou link do Google Maps"></label>
+    <label>Loja<select name="loja"><option value="Matriz">Matriz (São Miguel do Iguaçu)</option><option>Medianeira</option><option>Foz</option></select></label>
+    <label>Vendedor<select name="vendedor"></select></label>
+    <label class="full">Telhas (quantidade e medida)<textarea name="telhas" style="min-height:60px" placeholder="Ex.: 20 telhas galvalume 6,00 m"></textarea></label>
+    <label class="full">Outros materiais (quantidade)<textarea name="itens" placeholder="Ex.: 10 barras ferro 3/8"></textarea></label>
+    <label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00"></label>
+    <label>Nº da nota / pedido ERP<input name="nota"></label>
+    <label>Status<select name="status"></select></label>
+    <label>Veículo / motorista<input name="veiculo" placeholder="Ex.: Strada"></label>
+    <label class="full">Observações<textarea name="obs" style="min-height:60px"></textarea></label>
+    <div class="full msg err" id="dupBox" hidden style="grid-column:1/-1"></div>
+    <ul class="hist" id="hist"></ul>
+    <div class="fa">
+      <button type="button" class="btn del" id="del" hidden>Excluir</button>
+      <button type="button" class="btn" id="cancel">Fechar</button>
+      <button type="submit" class="btn pri">Salvar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="envD"><form id="envF" style="grid-template-columns:minmax(0,1fr)">
+  <h2>Enviar pedido para</h2>
+  <div class="tabs" id="envOps" style="flex-wrap:wrap"><button type="button" data-dest="novo">Logística</button><button type="button" data-dest="corte">Corte</button><button type="button" data-dest="cortado">Corte pronto</button><button type="button" data-dest="colagem">Colagem</button><button type="button" data-dest="colado">Colagem pronta</button><button type="button" data-dest="separacao">Separação</button><button type="button" data-dest="separado">Separação pronta</button><button type="button" data-dest="rota">Na rota</button><button type="button" data-dest="entregue">Entregue</button></div>
+  <label id="envNumL" hidden>Nº do pedido (pode digitar vários, separados por espaço)<input id="envNum" class="big" inputmode="numeric" autocomplete="off"></label>
+  <div class="fa"><button type="button" class="btn" id="envFechar">Fechar</button><button type="submit" class="btn pri" id="envOk" hidden></button></div>
+  <div id="envLog" style="display:grid;gap:6px"></div>
+</form></dialog>
+<dialog id="mv"><div id="mvBody"></div><div class="fa" style="padding:0 12px 12px"><button class="btn del" id="mvDel" type="button">Excluir</button><button class="btn" id="mvPrev" type="button">←</button><button class="btn" id="mvNext" type="button">→</button><button class="btn pri" id="mvClose" type="button">Fechar</button></div></dialog>
+<dialog id="pedD"><div style="padding:14px 14px 4px" id="pedBody"></div><div class="fa" style="padding:0 14px 14px"><button class="btn" id="pedFechar" type="button">Fechar</button></div></dialog>
+<dialog id="avD"><div style="padding:16px 16px 6px"><h2 style="margin:0 0 10px">Avisos</h2><div id="avBody" style="display:grid;gap:8px"></div></div><div class="fa" style="padding:10px 16px 16px"><button class="btn" id="avFechar" type="button">Fechar</button></div></dialog>
+<div id="avBanner" hidden role="alert"></div>
+<dialog id="mapaD"><div class="mapawrap">
+  <div class="mapatop"><b>Mapa da sequência</b>
+    <button class="btn pri" id="mapaNum" type="button">Numerar clicando</button>
+    <button class="btn" id="mapaDesf" type="button" hidden>Desfazer último</button>
+    <button class="btn ok" id="mapaSalvar" type="button" hidden>Salvar ordem</button>
+    <button class="btn" id="mapaCancelar" type="button" hidden>Cancelar</button>
+    <span class="mzoom"><button class="btn" id="mapaMais" type="button" aria-label="Aproximar">+</button><button class="btn" id="mapaMenos" type="button" aria-label="Afastar">−</button><button class="btn" id="mapaTudo" type="button">Ver tudo</button></span>
+    <button class="btn" id="mapaFechar" type="button">Fechar</button></div>
+  <p class="meta" id="mapaInfo" style="margin:0 12px 6px"></p>
+  <div class="mapacorpo"><svg id="mapaSvg" preserveAspectRatio="xMidYMid meet"></svg><ol id="mapaLista"></ol></div>
+  <p class="meta" style="margin:4px 12px 10px;font-size:13px">S = loja de saída. Posições pelo GPS do pedido; sem GPS, o ponto fica perto do centro da cidade (contorno tracejado). Sem ruas: para o trajeto real use o Google Maps.</p>
+</div></dialog>
+<dialog id="drv"><div style="padding:18px 18px 22px" id="drvBody"></div></dialog>
+<dialog id="cliD"><form id="cliF"><h2>Cliente salvo</h2>
+  <label class="full">Nome<input name="nome" required></label>
+  <label>WhatsApp<input name="telefone" inputmode="tel"></label>
+  <label>Cidade<select name="cidade"></select></label>
+  <label class="full">Endereço<input name="endereco"></label>
+  <label class="full">Localização GPS (link ou coordenadas)<input name="localGps"></label>
+  <div class="fa"><button type="button" class="btn" id="cliCancel">Fechar</button><button class="btn pri" type="submit">Salvar</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<div class="drop">Solte a foto ou o print do pedido aqui</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/00-supabase.js"></script>
+<script src="js/01-base.js"></script>
+<script src="js/02-acesso.js"></script>
+<script src="js/03-pedidos.js"></script>
+<script src="js/04-setores.js"></script>
+<script src="js/05-rotas.js"></script>
+<script src="js/06-midias.js"></script>
+<script src="js/07-cadastro.js"></script>
+<script src="js/08-relatorio.js"></script>
+<script src="js/09-mapas.js"></script>
+<script src="js/10-geral.js"></script>
+<script src="js/11-processos.js"></script>
+<script src="js/12-migracao.js"></script>
+<script src="js/13-senha.js"></script>
+<script src="js/99-iniciar.js"></script>
+</body>
+</html>

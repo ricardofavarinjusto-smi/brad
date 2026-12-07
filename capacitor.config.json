@@ -1,0 +1,12 @@
+{
+  "appId": "br.com.brferroeaco.brad",
+  "appName": "Brad",
+  "webDir": "web",
+  "server": {
+    "url": "https://ricardofavarinjusto-smi.github.io/brad/",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

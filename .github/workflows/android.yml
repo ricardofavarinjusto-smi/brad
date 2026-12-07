@@ -1,0 +1,46 @@
+# Gera o app de Android (arquivo .apk) para instalar direto nos celulares.
+# Rode em: Actions -> "App Android" -> Run workflow. O .apk fica em "Artifacts" no fim da execução.
+# O app abre o endereço oficial do GitHub Pages; mudanças no app não exigem gerar outro .apk.
+name: App Android
+on:
+  workflow_dispatch:
+  push:
+    tags: ['android-*']
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Ícones
+        run: pip install pillow && python3 scripts/icones.py
+      - name: Instalar Capacitor
+        run: npm install
+      - name: Endereço do app
+        run: |
+          URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          jq --arg u "$URL" '.server.url=$u' capacitor.config.json > c.json && mv c.json capacitor.config.json
+          cat capacitor.config.json
+      - name: Criar projeto Android
+        run: npx cap add android && npx cap sync android
+      - name: Permissões (câmera para fotos e vídeos dos pedidos)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application#' $M
+      - name: Ícone
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp web/icones/icone-192.png android/app/src/main/res/mipmap-$d/ic_launcher.png
+            cp web/icones/icone-192.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png
+          done
+      - name: Compilar
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brad-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk

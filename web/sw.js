@@ -1,0 +1,30 @@
+/* Service worker do Brad: entrega as fotos e vídeos dos pedidos ("_blob/<id>") buscando no Supabase
+   com o login de quem está usando, e guarda uma cópia no aparelho (as mídias nunca mudam). */
+const CACHE = 'brad-midias-v1';
+let cfg = { token: '', url: '', key: '' };
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('message', e => { if (e.data?.tipo === 'token') cfg = { token: e.data.token, url: e.data.url, key: e.data.key }; });
+async function pedirToken() {
+  if (cfg.token) return;
+  for (const c of await self.clients.matchAll()) c.postMessage({ tipo: 'pede-token' });
+  for (let i = 0; i < 30 && !cfg.token; i++) await new Promise(r => setTimeout(r, 100));
+}
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  const i = u.pathname.indexOf('/_blob/');
+  if (u.origin !== self.location.origin || i < 0) return;
+  const id = decodeURIComponent(u.pathname.slice(i + 7));
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const chave = new Request(self.location.origin + '/_midia/' + encodeURIComponent(id));
+    const guardado = await cache.match(chave);
+    if (guardado) return guardado;
+    await pedirToken();
+    if (!cfg.token) return new Response('sem login', { status: 401 });
+    const r = await fetch(`${cfg.url}/storage/v1/object/authenticated/midias/${encodeURIComponent(id)}`,
+      { headers: { Authorization: 'Bearer ' + cfg.token, apikey: cfg.key } });
+    if (r.ok) { try { await cache.put(chave, r.clone()); } catch (_) {} }
+    return r;
+  })());
+});
