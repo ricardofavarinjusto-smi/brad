@@ -4,5 +4,5 @@
 window.BRAD_CFG = {
   supabaseUrl: 'https://idkvgxcdblxqxisdywpo.supabase.co',
   anonKey: 'sb_publishable_bI_I_GuQj5wCad0AAwJnDQ_wlH3Bpep',
-  mapboxToken: 'pk.COLE_O_TOKEN_PUBLICO',
+  mapboxToken: '', // fica no banco (config/mapbox), para não ir para o código público
 };

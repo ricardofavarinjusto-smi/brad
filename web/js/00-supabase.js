@@ -140,10 +140,19 @@
   };
 
   // ---------- mapas: Mapbox direto (token público pk.) no lugar do conector do Claude ----------
-  const MB = 'https://api.mapbox.com', tk = () => 'access_token=' + encodeURIComponent(CFG.mapboxToken || '');
+  // o token do Mapbox fica no banco (config/mapbox), não no código publicado: só quem está logado o recebe
+  const MB = 'https://api.mapbox.com';
+  let mbToken = /^pk\./.test(CFG.mapboxToken || '') ? CFG.mapboxToken : '';
+  async function tokenMapbox() {
+    if (mbToken) return mbToken;
+    const { data } = await sb.from('docs').select('data').eq('col', 'config').eq('id', 'mapbox').maybeSingle();
+    mbToken = data?.data?.token || ''; if (!mbToken) throw new Error('Mapa sem token configurado'); return mbToken;
+  }
+  const tk = () => 'access_token=' + encodeURIComponent(mbToken);
   async function mbJson(url) { const r = await fetch(url); if (!r.ok) throw new Error('Mapbox ' + r.status); return r.json(); }
   const mcp = {
     async callTool(_servidor, tool, inp) {
+      await tokenMapbox();
       if (tool === 'search_and_geocode_tool') {
         const p = new URLSearchParams({ q: inp.q, country: (inp.country || ['BR']).join(',').toLowerCase(), language: inp.language || 'pt', limit: '5' });
         if (inp.proximity) p.set('proximity', inp.proximity.longitude + ',' + inp.proximity.latitude);
