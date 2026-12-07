@@ -143,10 +143,10 @@ function renderSum(){
     ['colagem','Pedidos na colagem',ct('colagem','colado'),'colagem'],
     ['separacao','Pedidos na separação',ct('separacao','separado'),'lista'],
     ['rota','Pedidos na rota',ct('rota'),'rota'],
-    ['entregue','Entregues hoje',ent,'lista']].filter(x=>pode(x[3])).filter(x=>{const md=document.body.dataset.modulo;return md==='corte'?x[0]==='industria':md==='colagem'?x[0]==='colagem':md==='ger'||md==='ent'?false:!['industria','colagem'].includes(x[0])});
-  if(document.body.dataset.v==='setor'&&PAIN[setorAtual]){$('#sum').dataset.n=1;$('#sum').innerHTML=kpisSetor(setorAtual);$('#sum').querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{const el=b.dataset.ir==='corte'?$('#slist'):$('#sx-'+b.dataset.ir);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});return}
+    ['entregue','Entregues hoje',ent,'lista']].filter(x=>pode(x[3]));
   $('#sum').dataset.n=t.length;
   $('#sum').innerHTML=t.map(([k,n,c])=>`<button class="tile" data-go="${k}" aria-pressed="${k===atual}"><span class="ico">${ICO[k]}</span><span class="tt"><b>${c}</b><strong>${n}</strong></span></button>`).join('');
+  if(document.body.dataset.v==='setor'&&PAIN[setorAtual]){$('#sum').insertAdjacentHTML('beforeend',kpisSetor(setorAtual));$('#sum').querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{const el=b.dataset.ir==='corte'?$('#slist'):$('#sx-'+b.dataset.ir);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})})}
 }
 let pedAberto=null;
 function abrirPedido(id){pedAberto=id;renderPedD();if(!$('#pedD').open)$('#pedD').showModal()}
