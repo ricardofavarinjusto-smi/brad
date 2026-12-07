@@ -170,7 +170,7 @@ function renderRotaDet(){
 }
 function numParadas(ls){
   const v=efetivos(ls,(p,i)=>p.rotaOrdem??(1000+i)),out=[];let n=0;
-  ls.forEach((p,i)=>{const j=ls.findIndex((q,jj)=>jj<i&&(v[jj]===v[i]||chaveEnd(q)===chaveEnd(p)));out.push(j>=0?out[j]:++n)});
+  ls.forEach((p,i)=>{const j=ls.findIndex((q,jj)=>jj<i&&chaveEnd(q)===chaveEnd(p));out.push(j>=0?out[j]:++n)});
   return out;
 }
 async function gravarValores(ls,vals,mov){
@@ -360,7 +360,7 @@ $('#rbody').onclick=async e=>{
     t.disabled=true;t.textContent='Salvando…';
     if(!rotasLista().includes(novo))await addCad('rotas',novo);
     const ja=todosPedidos.some(p=>p.rota===novo&&p.data===data&&p.status!=='cancelado'),desl=ja?Math.max(...saidasDe(novo,data)):0;let n=0;
-    for(const p of todosPedidos.filter(p=>p.rota===nome&&p.data===data)){const q={...p,rota:novo,atualizado:new Date().toISOString()};if(desl)q.saida=sOf(p)+desl;log(q,`Rota alterada: ${nome} → ${novo}${desl?` (${sOf(p)+desl}ª saída)`:''} (${dBRc(data)})`);if(await salvar(q))n++}
+    for(const p of todosPedidos.filter(p=>p.rota===nome&&p.data===data)){const q={...p,rota:novo,atualizado:new Date().toISOString()};if(desl)q.saida=sOf(p)+desl;log(q,`Rota alterada: ${nome} → ${novo}${desl?` (${sOf(p)+desl}ª saída)`:''} (${dBRc(data)})`);manterOrdem=true;try{if(await salvar(q))n++}finally{manterOrdem=false}}
     for(const [k,d] of Object.entries(rotasInfo))if(d.nome===nome&&d.data===data&&!d.removida){const sd=(+d.saida||1)+desl,nk=rKey(novo,data,sd),at=new Date().toISOString(),nd={...d,nome:novo,saida:sd,...(sd>1?{criada:true}:{}),atualizado:at},vd={...d,removida:true,atualizado:at};rotasInfo={...rotasInfo,[nk]:nd,[k]:vd};if(db){try{await db.collection('rotasdia').doc(nk).set(nd);await db.collection('rotasdia').doc(k).set(vd)}catch(e){}}}
     rSel={nome:novo,data,saida:(rSel.saida||1)+desl};toast(`${n} pedido(s) passaram para a rota ${novo}${desl?` como ${1+desl}ª saída em diante`:''}.`);return renderRota()}
   if(t.closest('#sdNova')){if(bloqueado())return;const n=novaSaida();rSel={...rSel,saida:n};return salvarInfoRota({criada:true,removida:false})}
