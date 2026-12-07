@@ -115,7 +115,7 @@ function renderRotaDet(){
   $('#rbody').innerHTML=`
     <div class="ract"><button class="btn" id="rvolta">← Rotas</button></div>
     <div class="rdet">${mini}${mapaVivo(ls,nums)}<div class="rmain">
-    <section class="rg"><h2 id="rTit">${esc(nome)}${esc(rotSaida(nome,data,sd))}${eu.perms?'':'<button type="button" class="linkbtn" id="rRen" title="Alterar o nome da rota" style="font-size:14px">✎ Alterar nome</button>'}<small>${data===hoje()?'Hoje':esc(dBRc(data))} · ${txtParadas(ls)} · ${ls.length-ab.length} entregue(s)</small></h2>
+    <section class="rg"><h2 id="rTit">${esc(nome)}${esc(rotSaida(nome,data,sd))}${eu.perms?'':'<button type="button" class="linkbtn" id="rRen" title="Trocar a rota ou criar uma nova" style="font-size:14px">✎ Alterar rota</button>'}<small>${data===hoje()?'Hoje':esc(dBRc(data))} · ${txtParadas(ls)} · ${ls.length-ab.length} entregue(s)</small></h2>
     ${barra}
     ${!ls.length?`<p class="msg">Esta saída ainda não tem pedidos. Use "Incluir pedidos nesta rota" abaixo, ou mova pedidos de outra saída pelo campo "Saída" de cada pedido.${eu.perms?'':' <button type="button" class="linkbtn" id="sdExcluir">Excluir esta saída</button>'}</p>`:''}
     ${(()=>{const inf=infoRota(nome,data,sd);if(eu.perms)return `<div class="g2 vfixo" style="margin:10px 0 4px"><div><span class="num">Veículo</span><b>${esc(inf.veiculo||'Não definido')}</b></div><div><span class="num">Motorista</span><b>${esc(inf.motorista||'Não definido')}</b></div></div>`;return `<div class="g2" style="margin:10px 0 4px">
@@ -351,14 +351,18 @@ $('#rbody').onclick=async e=>{
   if(t.dataset.open){mbBoxSt=null;const[nome,data,sd]=t.dataset.open.split('|');rSel={nome,data,saida:+sd||1};rStat=null;return renderRota()}
   if(t.id==='rvolta'){rSel=null;rStat=null;return renderRota()}
   {const b=t.closest('[data-sd]');if(b){rSel={...rSel,saida:+b.dataset.sd};return renderRota()}}
-  if(t.id==='rRen'){if(bloqueado())return;$('#rTit').innerHTML=`<span style="display:flex;gap:8px;flex-wrap:wrap;width:100%"><input id="rRenV" value="${esc(rSel.nome)}" style="flex:1;min-width:180px;font-size:18px;font-weight:700"><button class="btn pri" type="button" id="rRenOk">Salvar</button><button class="btn" type="button" id="rRenX">Cancelar</button></span>`;const i=$('#rRenV');i.focus();i.select();i.onkeydown=e=>{if(e.key==='Enter')$('#rRenOk').click();if(e.key==='Escape')renderRota()};return}
+  if(t.id==='rRen'){if(bloqueado())return;const ops=[...new Set(rotasLista())].filter(x=>x!==rSel.nome).sort((x,y)=>x.localeCompare(y,'pt'));
+    $('#rTit').innerHTML=`<span style="display:flex;gap:8px;flex-wrap:wrap;width:100%;font-size:16px"><select id="rRenS" style="flex:1;min-width:200px;font-size:17px;font-weight:700"><option value="">— escolher rota —</option>${ops.map(x=>`<option>${esc(x)}</option>`).join('')}<option value="__nova">+ Nova rota</option></select><input id="rRenV" placeholder="Nome da nova rota" hidden style="flex:1;min-width:180px;font-size:17px;font-weight:700"><button class="btn pri" type="button" id="rRenOk">Salvar</button><button class="btn" type="button" id="rRenX">Cancelar</button></span>`;
+    const sl=$('#rRenS'),i=$('#rRenV');sl.onchange=()=>{i.hidden=sl.value!=='__nova';if(!i.hidden)i.focus()};i.onkeydown=e=>{if(e.key==='Enter')$('#rRenOk').click();if(e.key==='Escape')renderRota()};sl.focus();return}
   if(t.id==='rRenX')return renderRota();
-  if(t.id==='rRenOk'){if(bloqueado())return;const novo=$('#rRenV').value.trim().toUpperCase(),{nome,data}=rSel;if(!novo||novo===nome)return renderRota();
-    if(todosPedidos.some(p=>p.rota===novo&&p.data===data&&p.status!=='cancelado'))return toast(`Já existe a rota ${novo} neste dia. Escolha outro nome.`);
-    t.disabled=true;t.textContent='Salvando…';let n=0;
-    for(const p of todosPedidos.filter(p=>p.rota===nome&&p.data===data)){const q={...p,rota:novo,atualizado:new Date().toISOString()};log(q,`Nome da rota alterado: ${nome} → ${novo} (${dBRc(data)})`);if(await salvar(q))n++}
-    for(const [k,d] of Object.entries(rotasInfo))if(d.nome===nome&&d.data===data){const sd=+d.saida||1,nk=rKey(novo,data,sd),nd={...d,nome:novo,atualizado:new Date().toISOString()},vd={...d,removida:true,atualizado:nd.atualizado};rotasInfo={...rotasInfo,[nk]:nd,[k]:vd};if(db){try{await db.collection('rotasdia').doc(nk).set(nd);await db.collection('rotasdia').doc(k).set(vd)}catch(e){}}}
-    rSel={...rSel,nome:novo};toast(`Rota renomeada para ${novo} (${n} pedido(s)).`);return renderRota()}
+  if(t.id==='rRenOk'){if(bloqueado())return;const sv=$('#rRenS').value,nova=sv==='__nova',novo=(nova?$('#rRenV').value:sv).trim().toUpperCase().replace(/\s+/g,' '),{nome,data}=rSel;
+    if(!novo)return toast(nova?'Digite o nome da nova rota.':'Escolha uma rota.');if(novo===nome)return renderRota();
+    t.disabled=true;t.textContent='Salvando…';
+    if(!rotasLista().includes(novo))await addCad('rotas',novo);
+    const ja=todosPedidos.some(p=>p.rota===novo&&p.data===data&&p.status!=='cancelado'),desl=ja?Math.max(...saidasDe(novo,data)):0;let n=0;
+    for(const p of todosPedidos.filter(p=>p.rota===nome&&p.data===data)){const q={...p,rota:novo,atualizado:new Date().toISOString()};if(desl)q.saida=sOf(p)+desl;log(q,`Rota alterada: ${nome} → ${novo}${desl?` (${sOf(p)+desl}ª saída)`:''} (${dBRc(data)})`);if(await salvar(q))n++}
+    for(const [k,d] of Object.entries(rotasInfo))if(d.nome===nome&&d.data===data&&!d.removida){const sd=(+d.saida||1)+desl,nk=rKey(novo,data,sd),at=new Date().toISOString(),nd={...d,nome:novo,saida:sd,...(sd>1?{criada:true}:{}),atualizado:at},vd={...d,removida:true,atualizado:at};rotasInfo={...rotasInfo,[nk]:nd,[k]:vd};if(db){try{await db.collection('rotasdia').doc(nk).set(nd);await db.collection('rotasdia').doc(k).set(vd)}catch(e){}}}
+    rSel={nome:novo,data,saida:(rSel.saida||1)+desl};toast(`${n} pedido(s) passaram para a rota ${novo}${desl?` como ${1+desl}ª saída em diante`:''}.`);return renderRota()}
   if(t.closest('#sdNova')){if(bloqueado())return;const n=novaSaida();rSel={...rSel,saida:n};return salvarInfoRota({criada:true,removida:false})}
   if(t.id==='sdExcluir'){if(bloqueado())return;await salvarInfoRota({removida:true});rSel={...rSel,saida:1};return renderRota()}
   if(t.id==='rnovoOk'){const v=$('#rnovoV').value.trim();if(!v)return;const veic=$('#rnovoL').dataset.t==='v';
