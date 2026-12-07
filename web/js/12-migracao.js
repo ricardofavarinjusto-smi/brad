@@ -1,6 +1,6 @@
-/* Migração para o Brad (Supabase).
+/* Migração para o BRad (Supabase).
    No app do Claude: "Exportar" baixa os dados e as fotos/vídeos em arquivos.
-   No Brad: "Importar" lê esses arquivos e grava tudo no banco novo (só usuário master). */
+   No BRad: "Importar" lê esses arquivos e grava tudo no banco novo (só usuário master). */
 const MIG_COLS = ['pedidos', 'config', 'rotasdia', 'endpadrao', 'clientes', 'avisos', 'processos'];
 const MIG_LOTE = 20 * 1048576; // ~20 MB de mídia por arquivo
 let migLog = [];
@@ -17,12 +17,12 @@ function migIdsMidia(dados) {
 function blocoMigracao() {
   if (eu.perms) return '<section class="box"><h2>Migração</h2><p class="meta">Só o usuário master faz a migração.</p></section>';
   const novo = !!window.sbAuth;
-  return `<section class="box" id="cad-migracao"><h2>${novo ? 'Importar do app antigo' : 'Exportar para o Brad'}</h2>
+  return `<section class="box" id="cad-migracao"><h2>${novo ? 'Importar do app antigo' : 'Exportar para o BRad'}</h2>
     ${novo
       ? `<p class="meta" style="margin:0">Escolha <b>todos</b> os arquivos baixados no app antigo (brad-dados.json e brad-midias-*.json). Os pedidos, rotas, cadastros, histórico e fotos/vídeos são gravados aqui. Os usuários são criados com uma senha provisória, mostrada no fim.</p>
          <input type="file" id="migArq" accept=".json,application/json" multiple>
          <button class="btn pri" id="migImp">Importar</button>`
-      : `<p class="meta" style="margin:0">Baixa todos os dados do app (pedidos, rotas, cadastros, Processos e usuários sem as senhas) e as fotos/vídeos dos pedidos, em arquivos para importar no Brad. Faça isso no dia da virada, depois de travar o app.</p>
+      : `<p class="meta" style="margin:0">Baixa todos os dados do app (pedidos, rotas, cadastros, Processos e usuários sem as senhas) e as fotos/vídeos dos pedidos, em arquivos para importar no BRad. Faça isso no dia da virada, depois de travar o app.</p>
          <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="migExp">Exportar tudo</button><button class="btn" id="migFotos">Exportar fotos/vídeos (próxima parte)</button></div>
          <p class="meta" style="margin:0">Se der "too many save prompts", use <b>Exportar fotos/vídeos</b>: cada clique baixa uma parte. Clique de novo até aparecer "todas as partes baixadas".</p>`}
     <pre id="migLog" style="max-height:320px;overflow:auto;background:var(--bg);border-radius:10px;padding:10px;white-space:pre-wrap;margin:0">${esc(migLog.join('\n'))}</pre>

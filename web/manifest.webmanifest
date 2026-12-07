@@ -1,6 +1,6 @@
 {
-  "name": "Brad — Pedidos e Entregas",
-  "short_name": "Brad",
+  "name": "BRad — Pedidos e Entregas",
+  "short_name": "BRad",
   "description": "Pedidos, rotas e entregas da BR Ferro e Aço",
   "start_url": "./",
   "scope": "./",

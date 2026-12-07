@@ -1,4 +1,4 @@
-# Brad — Pedidos e Entregas (BR Ferro e Aço)
+# BRad — Pedidos e Entregas (BR Ferro e Aço)
 
 App de pedidos, corte, colagem, rotas e entregas. Roda no navegador, no Windows (instalado pelo Chrome/Edge),
 no Android (app gerado pelo GitHub) e no iPhone (Safari → Adicionar à Tela de Início).
@@ -20,6 +20,6 @@ Endereço: https://ricardofavarinjusto-smi.github.io/brad/
 2. Preencher `web/config.js` (URL do projeto, anon key, token pk. do Mapbox).
 3. GitHub: enviar este projeto, ligar o GitHub Pages (Actions) e rodar "App Android".
 4. App antigo (Claude): Gerencial → Cadastro → Migração → Exportar tudo.
-5. Brad: primeiro acesso cria o master; Gerencial → Cadastro → Migração → Importar os arquivos.
+5. BRad: primeiro acesso cria o master; Gerencial → Cadastro → Migração → Importar os arquivos.
 6. Passar as senhas provisórias à equipe; cada um troca tocando no próprio nome.
 7. Tirar o compartilhamento do app antigo no claude.ai.

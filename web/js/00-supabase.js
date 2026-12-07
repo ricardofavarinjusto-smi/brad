@@ -4,7 +4,7 @@
    As liberações são conferidas no servidor (políticas RLS em supabase/migrations). */
 (() => {
   const CFG = window.BRAD_CFG || {};
-  if (!CFG.supabaseUrl || !window.supabase) { console.warn('Brad: Supabase não configurado'); return; }
+  if (!CFG.supabaseUrl || !window.supabase) { console.warn('BRad: Supabase não configurado'); return; }
 
   // "Manter conectado": com a caixa marcada a sessão fica no aparelho; sem ela, some ao fechar o app.
   const guarda = {

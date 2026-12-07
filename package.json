@@ -1,7 +1,7 @@
 {
   "name": "brad",
   "private": true,
-  "description": "Brad — Pedidos e Entregas (BR Ferro e Aço)",
+  "description": "BRad — Pedidos e Entregas (BR Ferro e Aço)",
   "scripts": {
     "android:preparar": "cap add android && cap sync android"
   },

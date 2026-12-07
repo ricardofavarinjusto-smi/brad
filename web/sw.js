@@ -1,4 +1,4 @@
-/* Service worker do Brad: entrega as fotos e vídeos dos pedidos ("_blob/<id>") buscando no Supabase
+/* Service worker do BRad: entrega as fotos e vídeos dos pedidos ("_blob/<id>") buscando no Supabase
    com o login de quem está usando, e guarda uma cópia no aparelho (as mídias nunca mudam). */
 const CACHE = 'brad-midias-v1';
 let cfg = { token: '', url: '', key: '' };

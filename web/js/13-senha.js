@@ -1,4 +1,4 @@
-/* Brad: cada pessoa troca a própria senha tocando no seu nome, no topo da tela. */
+/* BRad: cada pessoa troca a própria senha tocando no seu nome, no topo da tela. */
 if (window.sbAuth) {
   const q = document.getElementById('quem'); if (q) { q.style.cursor = 'pointer'; q.title = 'Trocar minha senha'; }
   document.addEventListener('click', e => {
