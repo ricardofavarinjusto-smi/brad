@@ -41,4 +41,16 @@ jobs:
         with: { enablement: true }
       - uses: actions/upload-pages-artifact@v4
         with: { path: site }
-      - uses: actions/deploy-pages@v4
+      - id: pub1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.pub1.outcome == 'failure'
+        run: sleep 30
+      - id: pub2
+        if: steps.pub1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.pub2.outcome == 'failure'
+        run: sleep 60
+      - if: steps.pub2.outcome == 'failure'
+        uses: actions/deploy-pages@v4
