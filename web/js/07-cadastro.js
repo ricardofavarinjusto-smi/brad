@@ -173,17 +173,17 @@ async function salvarUsuario(){
   cadMsg=`Usuário ${esc(nome)} ${old?'atualizado':'criado'}.`;uEdit=null;uNovo=false;renderCad();
 }
 $('#cadBody').addEventListener('change',e=>{if(e.target.matches('[data-cu=funcao]'))return aplicarFuncaoForm(e.target);if(e.target.matches('[data-perm=master]'))return marcarMasterBox(e.target.closest('.permbox'));
-  if(e.target.matches('[data-perm^="mod:"]')){const k=e.target.dataset.perm.slice(4),fs=e.target.closest('.pmod');if(e.target.checked&&!fs.querySelector('[data-sub]:not([data-perm=leitura]):not([data-perm=proprios]):checked'))fs.querySelectorAll('[data-sub]:not([data-perm=leitura]):not([data-perm=proprios])').forEach(c=>c.checked=true);marcarBox(e.target.closest('.permbox'))}});
+  if(e.target.matches('[data-perm^="mod:"]')){const k=e.target.dataset.perm.slice(4),fs=e.target.closest('.pmod');if(e.target.checked&&!fs.querySelector('[data-sub]:not([data-perm=leitura]):not([data-perm=proprios]):not([data-perm=verCorte]):not([data-perm=verColagem]):checked'))fs.querySelectorAll('[data-sub]:not([data-perm=leitura]):not([data-perm=proprios]):not([data-perm=verCorte]):not([data-perm=verColagem])').forEach(c=>c.checked=true);marcarBox(e.target.closest('.permbox'))}});
 function marcarBox(box){if(!box)return;const sec=box.closest('section'),fsel=sec&&sec.querySelector('[data-cu=funcao]'),trav=!!(fsel&&fsel.value);
   const mEl=box.querySelector('[data-perm=master]'),m=mEl.checked;mEl.disabled=trav;
   for(const fs of box.querySelectorAll('.pmod')){const mod=fs.querySelector('[data-perm^="mod:"]');mod.disabled=m||trav;const on=m||mod.checked;fs.classList.toggle('off',!on);
     fs.querySelectorAll('[data-sub]').forEach(c=>c.disabled=m||!on||trav);fs.querySelectorAll('select').forEach(c=>c.disabled=!m&&!on)}
   box.classList.toggle('trav',trav)}
-function marcarMasterBox(box){if(!box)return;const m=box.querySelector('[data-perm=master]').checked;if(m)for(const c of box.querySelectorAll('[data-perm]:not([data-perm=master])'))c.checked=!['proprios','leitura'].includes(c.dataset.perm);marcarBox(box)}
+function marcarMasterBox(box){if(!box)return;const m=box.querySelector('[data-perm=master]').checked;if(m)for(const c of box.querySelectorAll('[data-perm]:not([data-perm=master])'))c.checked=!['proprios','leitura','verCorte','verColagem'].includes(c.dataset.perm);marcarBox(box)}
 function marcarMods(){document.querySelectorAll('#cadBody .permbox').forEach(marcarBox)}
 function marcarMaster(){document.querySelectorAll('#cadBody .permbox').forEach(b=>{if(b.querySelector('[data-perm=master]').checked)marcarMasterBox(b);else marcarBox(b)})}
 function aplicarFuncaoForm(sel){const box=sel.closest('section').querySelector('.permbox'),fx=funcoes.find(x=>x.id===sel.value);
-  if(fx){const pm=fx.perms||[];for(const c of box.querySelectorAll('[data-perm]'))c.checked=pm.includes('master')?c.dataset.perm==='master'||!['proprios','leitura'].includes(c.dataset.perm):pm.includes(c.dataset.perm)}
+  if(fx){const pm=fx.perms||[];for(const c of box.querySelectorAll('[data-perm]'))c.checked=pm.includes('master')?c.dataset.perm==='master'||!['proprios','leitura','verCorte','verColagem'].includes(c.dataset.perm):pm.includes(c.dataset.perm)}
   marcarBox(box)}
 $('#cadBody').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;

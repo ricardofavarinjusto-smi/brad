@@ -4,24 +4,26 @@ let setorAtual='industria';
 const eu={nome:'',perfil:'master',perms:null,login:''};
 let todosPedidos=[];
 const normN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
-const soProprios=()=>!!eu.perms?.includes('proprios');
+const VER_SO={industria:'verCorte',colagem:'verColagem'}; // ver o setor sem poder confirmar, só os pedidos próprios
+const soVerSetor=k=>!!eu.perms&&!eu.perms.includes(k)&&eu.perms.includes(VER_SO[k]);
+const soProprios=()=>!!eu.perms&&(eu.perms.includes('proprios')||Object.values(VER_SO).some(x=>eu.perms.includes(x)));
 const meuPedido=p=>(eu.login&&p.criadoPor===eu.login)||(normF(p.vendedor)&&(normF(p.vendedor)===normF(eu.vendedor||eu.nome)||normF(p.vendedor).split(' ')[0]===normF(eu.vendedor||eu.nome).split(' ')[0]&&!(eu.vendedor||eu.nome).trim().includes(' ')));
 let idxVer=0; // muda a cada alteração nos pedidos: os índices de busca (dupsDe, ligados) se refazem
 function aplicarFiltro(){idxVer++;pedidos=soProprios()?todosPedidos.filter(meuPedido):todosPedidos}
-const soLeitura=()=>!!eu.perms?.includes('leitura');
+const soLeitura=()=>!!eu.perms?.includes('leitura')||(document.body.dataset.v==='setor'&&VER_SO[setorAtual]&&soVerSetor(setorAtual));
 const podeIncluir=()=>!soLeitura()&&(!eu.perms||eu.perms.includes('incluir'));
 function bloqueado(){if(soLeitura()){toast('Usuário somente visualização — não pode alterar');return true}return false}
 const permsDe=u=>Array.isArray(u.perms)?(u.perms.includes('master')?null:u.perms):[];
 const PERM_MODS=[
   {k:'log',n:'Logística',subs:[['lista','Pedidos'],['incluir','Incluir pedidos'],['rota','Rotas'],['consulta','Consulta']]},
-  {k:'corte',n:'Corte',subs:[['industria','Equipe do corte — confirmar corte']]},
-  {k:'colagem',n:'Colagem',subs:[['colagem','Equipe da colagem — confirmar colagem (aparece nos nomes da colagem)']]},
+  {k:'corte',n:'Corte',subs:[['industria','Equipe do corte — confirmar corte'],['verCorte','Somente visualizar — só os pedidos próprios (ex.: vendedor)']]},
+  {k:'colagem',n:'Colagem',subs:[['colagem','Equipe da colagem — confirmar colagem (aparece nos nomes da colagem)'],['verColagem','Somente visualizar — só os pedidos próprios (ex.: vendedor)']]},
   {k:'ent',n:'Entregas',subs:[['entregas','Motorista — rota do dia / modo entrega (aparece na lista de motoristas)']]},
   {k:'ger',n:'Gerencial',subs:[['relatorio','Relatório'],['cadastro','Cadastro']]}]; // Processos: liberado junto com o acesso ao módulo Gerencial
 const MODS=[['lista','Pedidos'],['rota','Rota'],['entregas','Entregas (motorista)'],['industria','Corte'],['colagem','Colagem'],['consulta','Consulta'],['relatorio','Relatório'],['cadastro','Cadastro'],['processos','Processos']];
 const VIEW_MOD={lista:'log',rota:'log',consulta:'log',industria:'corte',colagem:'colagem',entregas:'ent',relatorio:'ger',cadastro:'ger',processos:'ger'};
 const modOk=(perms,k)=>!perms.some(x=>String(x).startsWith('mod:'))||perms.includes('mod:'+k); // usuários antigos (sem mod:) seguem só pelas liberações internas
-const pode=m=>!eu.perms||(m==='processos'?modOk(eu.perms,'ger')&&(eu.perms.includes('mod:ger')||eu.perms.includes('relatorio')||eu.perms.includes('cadastro')):eu.perms.includes(m)&&(!VIEW_MOD[m]||modOk(eu.perms,VIEW_MOD[m])));
+const pode=m=>!eu.perms||(m==='processos'?modOk(eu.perms,'ger')&&(eu.perms.includes('mod:ger')||eu.perms.includes('relatorio')||eu.perms.includes('cadastro')):(eu.perms.includes(m)||(VER_SO[m]&&eu.perms.includes(VER_SO[m])))&&(!VIEW_MOD[m]||modOk(eu.perms,VIEW_MOD[m])));
 let liberado=false;
 /* ---------- MÓDULOS ---------- */
 const MODULOS=[
