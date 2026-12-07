@@ -188,6 +188,8 @@ $('#flogin').addEventListener('submit',async e=>{
   if(window.sbAuth){const bt=$('#flogin button[type=submit]');if(bt)bt.disabled=true;
     try{const ok=await sbAuth.entrar(lg,$('#lsen').value,$('#llembrar').checked);const u=ok&&await sbAuth.perfilPronto(lg);
       if(!u){$('#lmsg').hidden=false;$('#lmsg').className='msg err';$('#lmsg').textContent=ok?'Usuário sem cadastro ativo. Fale com o administrador.':'Usuário ou senha incorretos.';return}
+      // usuário master nunca fica gravado no aparelho: o login some ao fechar o app
+      if(u.perms?.includes('master')){try{localStorage.setItem('bf_lembrar','0');for(const k of Object.keys(localStorage))if(/^sb-/.test(k)){sessionStorage.setItem(k,localStorage.getItem(k));localStorage.removeItem(k)}}catch(e){}}
       $('#lmsg').hidden=true;return entrarUsuario(u)}finally{if(bt)bt.disabled=false}}
   const cand=usuarios.find(x=>x.login===lg);
   const u=cand&&await confereSenha(cand,$('#lsen').value)?cand:null;
