@@ -143,9 +143,9 @@ function renderSum(){
     ['colagem','Pedidos na colagem',ct('colagem','colado'),'colagem'],
     ['separacao','Pedidos na separação',ct('separacao','separado'),'lista'],
     ['rota','Pedidos na rota',ct('rota'),'rota'],
-    ['entregue','Entregues hoje',ent,'lista']].filter(x=>pode(x[3]));
+    ['entregue','Entregues hoje',ent,'lista']];
   $('#sum').dataset.n=t.length;
-  $('#sum').innerHTML=t.map(([k,n,c])=>`<button class="tile" data-go="${k}" aria-pressed="${k===atual}"><span class="ico">${ICO[k]}</span><span class="tt"><b>${c}</b><strong>${n}</strong></span></button>`).join('');
+  $('#sum').innerHTML=t.map(([k,n,c])=>`<button class="tile" data-go="${k}" data-mod="${t.find(x=>x[0]===k)[3]}" aria-pressed="${k===atual}"><span class="ico">${ICO[k]}</span><span class="tt"><b>${c}</b><strong>${n}</strong></span></button>`).join('');
   if(document.body.dataset.v==='setor'&&PAIN[setorAtual]){$('#sum').insertAdjacentHTML('beforeend',kpisSetor(setorAtual));$('#sum').querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{const el=b.dataset.ir==='corte'?$('#slist'):$('#sx-'+b.dataset.ir);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})})}
 }
 let pedAberto=null;

@@ -146,7 +146,7 @@ function setView(v,setor){
   try{history.replaceState(null,'',v==='lista'?location.pathname:'#'+(v==='setor'?setorAtual:v))}catch(e){}
   refresh();
 }
-$('#sum').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const m=b.dataset.go;if(m==='separacao'||m==='entregue'){tab=m;return setView('lista')}if(m==='lista')tab='novo';SETOR[m]?setView('setor',m):setView(m)};
+$('#sum').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.dataset.mod&&!pode(b.dataset.mod))return toast('Você só pode ver a quantidade. Este módulo não está liberado para você.');const m=b.dataset.go;if(m==='separacao'||m==='entregue'){tab=m;return setView('lista')}if(m==='lista')tab='novo';SETOR[m]?setView('setor',m):setView(m)};
 $('#nav').onclick=e=>{if(e.target.id==='sair')return sair();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;SETOR[m]?setView('setor',m):setView(m)};
 /* ---------- USUÁRIOS E LIBERAÇÕES ---------- */
 let usuarios=[],dono=false,usuOk=false,donoOk=false;
