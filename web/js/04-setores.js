@@ -39,7 +39,7 @@ function painelSetor(k){
 
 function renderSetor(){
   const s=SETOR[setorAtual];if(!s)return;
-  {const pn=$('#spainel');if(pn)pn.innerHTML=PAIN[setorAtual]?painelSetor(setorAtual):''}
+  {const pn=$('#spainel');if(pn)pn.innerHTML=PAIN[setorAtual]&&!soVerSetor(setorAtual)?painelSetor(setorAtual):''}
   $('#stit').textContent=s.tit;$('#slab').firstChild.textContent=s.lab;$('#sbtn').textContent=s.btn;
   const fila=pedidos.filter(p=>p.status===s.de).sort((a,b)=>(a.data||'9999').localeCompare(b.data||'9999')||a.numero-b.numero);
   $('#sfila').textContent=`${s.fila} (${fila.length})`;
