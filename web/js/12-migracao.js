@@ -23,7 +23,8 @@ function blocoMigracao() {
          <input type="file" id="migArq" accept=".json,application/json" multiple>
          <button class="btn pri" id="migImp">Importar</button>`
       : `<p class="meta" style="margin:0">Baixa todos os dados do app (pedidos, rotas, cadastros, Processos e usuários sem as senhas) e as fotos/vídeos dos pedidos, em arquivos para importar no Brad. Faça isso no dia da virada, depois de travar o app.</p>
-         <button class="btn pri" id="migExp">Exportar tudo</button>`}
+         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="migExp">Exportar tudo</button><button class="btn" id="migFotos">Exportar fotos/vídeos (próxima parte)</button></div>
+         <p class="meta" style="margin:0">Se der "too many save prompts", use <b>Exportar fotos/vídeos</b>: cada clique baixa uma parte. Clique de novo até aparecer "todas as partes baixadas".</p>`}
     <pre id="migLog" style="max-height:320px;overflow:auto;background:var(--bg);border-radius:10px;padding:10px;white-space:pre-wrap;margin:0">${esc(migLog.join('\n'))}</pre>
   </section>`;
 }
@@ -53,9 +54,9 @@ async function migExportar() {
 async function migImportar() {
   const arqs = [...($('#migArq')?.files || [])]; if (!arqs.length) return toast('Escolha os arquivos');
   migLog = []; const ler = f => f.text().then(JSON.parse);
-  const dadosF = arqs.find(f => /dados/.test(f.name)); if (!dadosF) return toast('Falta o brad-dados.json');
-  const d = await ler(dadosF);
-  for (const c of MIG_COLS) {
+  const dadosF = arqs.find(f => /dados/.test(f.name));
+  const d = dadosF ? await ler(dadosF) : {}; if (!dadosF) migMsg('Sem brad-dados.json: importando só fotos/vídeos.');
+  for (const c of dadosF ? MIG_COLS : []) {
     const rows = d[c] || []; let ok = 0;
     for (let i = 0; i < rows.length; i += 400) {
       const lote = rows.slice(i, i + 400).map(({ id, ...data }) => ({ col: c, id, data }));
@@ -81,13 +82,27 @@ async function migImportar() {
     }
     migMsg(`${f.name}: ok`);
   }
-  migMsg(`Mídias: ${enviados} enviadas de ${(d.midias || []).length}${falhas ? `, ${falhas} falharam` : ''}.`);
+  migMsg(`Mídias: ${enviados} enviadas${d.midias ? ` de ${d.midias.length}` : ''}${falhas ? `, ${falhas} falharam` : ''}.`);
   if (novas.length) migMsg('\nSENHAS PROVISÓRIAS (passe a cada pessoa; ela pode trocar depois):\n' + novas.join('\n'));
   migMsg('\nImportação concluída.');
 }
 
+let migParte = 0, migIds = null;
+async function migFotosParte() {
+  if (!migIds) { migLog = []; migMsg('Lendo a lista de fotos/vídeos…'); const d = { pedidos: await migUmaVez('pedidos'), rotasdia: await migUmaVez('rotasdia') }; migIds = migIdsMidia(d); migParte = 0; migMsg(`${migIds.length} fotos/vídeos no total.`); }
+  let i = migParte, lote = [], tam = 0;
+  while (i < migIds.length && tam < 40 * 1048576) {
+    try { const b = await (await fetch(imgOf(migIds[i]))).blob(); lote.push({ id: migIds[i], tipo: b.type, b64: await migB64(b) }); tam += b.size; } catch (e) { migMsg(`falhou: ${migIds[i]}`); }
+    i++; if (i % 25 === 0) migMsg(`lendo ${i}/${migIds.length}…`);
+  }
+  if (!lote.length) return migMsg('Todas as partes já foram baixadas.');
+  const nome = `brad-midias-p${String(migParte).padStart(4, '0')}.json`;
+  await downloads.save({ filename: nome, data: JSON.stringify(lote) });
+  migParte = i;
+  migMsg(`${nome} baixado (${lote.length} arquivos). ${i < migIds.length ? `Faltam ${migIds.length - i}: clique de novo em "Exportar fotos/vídeos".` : 'Todas as partes baixadas.'}`);
+}
 document.addEventListener('click', async e => {
-  const t = e.target.closest('#migExp,#migImp'); if (!t) return;
+  const t = e.target.closest('#migExp,#migImp,#migFotos'); if (!t) return;
   t.disabled = true;
-  try { await (t.id === 'migExp' ? migExportar() : migImportar()); } catch (err) { migMsg('ERRO: ' + (err?.message || err)); } finally { t.disabled = false; }
+  try { await (t.id === 'migExp' ? migExportar() : t.id === 'migFotos' ? migFotosParte() : migImportar()); } catch (err) { migMsg('ERRO: ' + (err?.message || err)); } finally { t.disabled = false; }
 });
