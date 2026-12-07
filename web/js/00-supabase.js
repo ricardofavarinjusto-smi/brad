@@ -21,6 +21,8 @@
   const passaToken = () => { try { navigator.serviceWorker?.controller?.postMessage({ tipo: 'token', token: sessao?.access_token || '', url: CFG.supabaseUrl, key: CFG.anonKey }); } catch (e) {} };
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+    // depois de um "recarregar forçado" (Ctrl+Shift+R) a página fica sem o service worker: pede para ele assumir
+    navigator.serviceWorker.ready.then(reg => { if (!navigator.serviceWorker.controller) reg.active?.postMessage({ tipo: 'assumir' }); }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', passaToken);
     navigator.serviceWorker.addEventListener('message', e => { if (e.data?.tipo === 'pede-token') passaToken(); });
   }

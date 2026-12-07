@@ -4,7 +4,7 @@ const CACHE = 'brad-midias-v1';
 let cfg = { token: '', url: '', key: '' };
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('message', e => { if (e.data?.tipo === 'token') cfg = { token: e.data.token, url: e.data.url, key: e.data.key }; });
+self.addEventListener('message', e => { if (e.data?.tipo === 'assumir') e.waitUntil(self.clients.claim()); if (e.data?.tipo === 'token') cfg = { token: e.data.token, url: e.data.url, key: e.data.key }; });
 async function pedirToken() {
   if (cfg.token) return;
   for (const c of await self.clients.matchAll()) c.postMessage({ tipo: 'pede-token' });
@@ -22,8 +22,10 @@ self.addEventListener('fetch', e => {
     if (guardado) return guardado;
     await pedirToken();
     if (!cfg.token) return new Response('sem login', { status: 401 });
-    const r = await fetch(`${cfg.url}/storage/v1/object/authenticated/midias/${encodeURIComponent(id)}`,
+    const buscar = () => fetch(`${cfg.url}/storage/v1/object/authenticated/midias/${encodeURIComponent(id)}`,
       { headers: { Authorization: 'Bearer ' + cfg.token, apikey: cfg.key } });
+    let r = await buscar();
+    if (!r.ok && r.status < 500) { cfg.token = ''; await pedirToken(); if (cfg.token) r = await buscar(); }
     if (r.ok) { try { await cache.put(chave, r.clone()); } catch (_) {} }
     return r;
   })());

@@ -53,7 +53,7 @@ function marcaCopia(c){
   g.fillStyle='#fff';g.font=`800 ${Math.max(16,Math.round(H*.028))}px Figtree, Arial, sans-serif`;g.textAlign='center';g.textBaseline='middle';
   g.fillText('CÓPIA — NÃO REIMPRIMIR',W/2,Math.max(28,H*.045)/2);
 }
-async function ampliar(src,semMarca){
+async function ampliar(src,semMarca,tent=0){
   const zi=$('#zimg');zi.removeAttribute('src');zi.alt='Carregando…';$('#zoom').showModal();
   try{
     const img=new Image();img.src=src;await img.decode();
@@ -62,7 +62,7 @@ async function ampliar(src,semMarca){
     if(!semMarca)marcaCopia(c);
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
     if(zUrl)URL.revokeObjectURL(zUrl);zUrl=URL.createObjectURL(blob);zi.src=zUrl;zi.alt='Foto do pedido (cópia)';
-  }catch(e){zi.alt='Não foi possível abrir a foto'}
+  }catch(e){if(tent<2&&!String(src).startsWith('data:')){zi.alt='Carregando…';await new Promise(r=>setTimeout(r,1200));return ampliar(src,semMarca,tent+1)}zi.alt='Não foi possível abrir a foto. Feche e abra o app de novo.'}
 }
 $('#fimg').onclick=()=>ampliar($('#fimg').src);
 $('#zclose').onclick=()=>$('#zoom').close();
