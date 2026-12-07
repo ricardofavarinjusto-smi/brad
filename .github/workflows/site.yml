@@ -31,6 +31,12 @@ jobs:
           mkdir site && cp -r oficial/web/. site/
           if [ -d teste/web ]; then mkdir -p site/teste && cp -r teste/web/. site/teste/; fi
           touch site/.nojekyll
+      - name: Versão (o app recarrega sozinho quando ela muda)
+        run: |
+          marcar() { v=$(git -C "$1" rev-parse --short HEAD); echo "$v" > "$2/versao.txt"
+            sed -i -E "s#src=\"(config\.js|js/[^\"]+)\"#src=\"\1?v=$v\"#g; s#<script src=\"config\.js#<script>window.BRAD_VER='$v'</script>\n<script src=\"config.js#" "$2/index.html"; }
+          marcar oficial site
+          if [ -d site/teste ]; then marcar teste site/teste; fi
       - uses: actions/configure-pages@v5
         with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3
