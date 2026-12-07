@@ -188,8 +188,9 @@ async function salvar(p){
   const i=todosPedidos.findIndex(x=>x.id===p.id),antes=i<0?null:todosPedidos[i];
   // pedido que entra numa rota (nova ou outra saída/dia) vai para o fim da ordem de entrega
   if(!manterOrdem&&p.rota&&p.data&&p.status!=='cancelado'&&(!antes||antes.rota!==p.rota||antes.data!==p.data||sOf(antes)!==sOf(p))){
-    const os=todosPedidos.filter(q=>q.id!==p.id&&q.rota===p.rota&&q.data===p.data&&sOf(q)===sOf(p)&&q.status!=='cancelado').map(q=>q.rotaOrdem??-1);
-    p={...p,rotaOrdem:os.length?Math.max(-1,...os)+1:0}}
+    const na=todosPedidos.filter(q=>q.id!==p.id&&q.rota===p.rota&&q.data===p.data&&sOf(q)===sOf(p)&&q.status!=='cancelado'),os=na.map(q=>q.rotaOrdem??-1);
+    const mesmo=na.filter(q=>chaveEnd(q)===chaveEnd(p)&&q.rotaOrdem!=null).sort((a,b)=>a.rotaOrdem-b.rotaOrdem)[0]; // mesmo endereço: mesma entrega
+    p={...p,rotaOrdem:mesmo?mesmo.rotaOrdem:os.length?Math.max(-1,...os)+1:0}}
   const aplicar=v=>{const j=todosPedidos.findIndex(x=>x.id===p.id);if(v)j<0?todosPedidos.push(v):todosPedidos[j]=v;else if(j>=0)todosPedidos.splice(j,1);aplicarFiltro();refresh()};
   aplicar(p); // atualiza todas as telas na hora, sem esperar o servidor
   if(col){try{const d=antes&&difPedido(antes,p);if(d===null||!antes)await col.doc(p.id).set(p);else if(Object.keys(d).length)await col.doc(p.id).update(d)}catch(e){aplicar(antes);toast('Não foi possível salvar: sem permissão ou sem conexão');ouvirPedidos();return false}}
