@@ -78,10 +78,10 @@ function renderEntregas(){
   const cardRota=r=>{
     const k=chave(r),ab=k===entAberta,inf=infoRota(r.nome,r.data,r.saida);
     const ls=paradasRota(r.nome,r.data,undefined,r.saida),nums=numParadas(ls);
-    const ent=ls.filter(p=>p.status==='entregue').length,falta=ls.length-ent,pct=ls.length?Math.round(ent/ls.length*100):0;
+    const ent=ls.filter(p=>p.status==='entregue').length,falta=ls.length-ent,pct=ls.length?Math.round(paradasFeitas(ls)/nParadas(ls)*100):0;
     const cab=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:22px">${esc(r.nome)}${esc(rotSaida(r.nome,r.data,r.saida))}</h2>${meu(r)?'<span class="st" style="--c:#16a34a">Sua rota</span>':''}</div>
       <div class="meta">${r.data===hoje()?'Hoje':esc(dBRc(r.data))} · ${inf.veiculo?'Veículo '+esc(placa(inf.veiculo)):'<span class="warn">Sem veículo</span>'} · ${inf.motorista?esc(inf.motorista):'<span class="warn">Sem motorista</span>'}</div>
-      <div class="meta">Saída: ${esc(origem(ls).replace(/ - PR$/,''))} · ${txtParadas(ls)} · ${ent} entregue(s)</div>
+      <div class="meta">Saída: ${esc(origem(ls).replace(/ - PR$/,''))} · ${txtParadas(ls)} · ${txtFeitas(ls)}</div>
       <div class="pbar"><i style="width:${pct}%"></i></div>`;
     if(!ab)return `<div class="entcard ${meu(r)?'meu':''}">${cab}<button class="btn" data-entab="${esc(k)}">Abrir rota, mapa e pedidos</button></div>`;
     const pts=ls.filter(p=>p.status!=='entregue'&&!semLocal(p)).map(p=>{const c=coordsDe(p.localGps);return c||endOf(p)});

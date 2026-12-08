@@ -66,6 +66,9 @@ function gmapsLinks(pts,o){
   return parts.map((s,i)=>`<a class="btn" href="https://www.google.com/maps/dir/?api=1&travelmode=driving${s.length>1?'&origin='+encodeURIComponent(s[0]):''}&destination=${encodeURIComponent(s[s.length-1])}${s.length>2?'&waypoints='+encodeURIComponent(s.slice(1,-1).join('|')):''}" target="_blank" rel="noopener">Google Maps${parts.length>1?` ${i+1}/${parts.length}`:''}</a>`).join('');
 }
 const nParadas=ls=>ls.length?new Set(numParadas(ls)).size:0;
+// parada concluída = todos os pedidos daquele endereço entregues
+const paradasFeitas=ls=>{const g={};ls.forEach(p=>{const k=chaveEnd(p);g[k]=(g[k]??true)&&p.status==='entregue'});return Object.values(g).filter(Boolean).length};
+const txtFeitas=ls=>{const f=paradasFeitas(ls);return `${f} parada${f===1?'':'s'} concluída${f===1?'':'s'}`};
 const txtParadas=ls=>{const np=nParadas(ls);return `${np} parada${np===1?'':'s'}${np!==ls.length?` (${ls.length} pedidos)`:''}`};
 function renderRota(){
   const h=hoje(),fut=rotasDias().filter(r=>r.data>=h),ls=fut.flatMap(r=>r.ls);
@@ -93,12 +96,12 @@ function renderRota(){
     <label class="rfiltro">Ver rota<select id="rfiltro"><option value="">Todas as rotas (${rs0.length})</option>${comPed.map(n=>{const q=rs0.filter(r=>r.nome===n&&r.ls.length);return `<option value="${esc(n)}" ${n===rFiltro?'selected':''}>${esc(n)} — ${q.length} saída(s), ${q.reduce((a,r)=>a+r.ls.length,0)} pedido(s)</option>`}).join('')}</select></label>
     <div id="rnovaBox" hidden class="box" style="display:none"><label>Nome da nova rota<input id="rnovaNome" placeholder="Ex.: CASCAVEL" autocapitalize="characters"></label><button class="btn pri" id="rnovaOk">Criar rota</button><p class="meta" style="margin:0">A rota fica disponível no campo "Rota" ao enviar um pedido.</p></div>
     ${semRota?`<p class="msg err">${semRota} pedido(s) em aberto sem rota. Edite o pedido para escolher a rota.</p>`:''}
-    <div class="list">${rFiltro?`<p class="meta" style="margin:0">Mostrando só a rota <b>${esc(rFiltro)}</b> · <button type="button" class="lnk" id="rfLimpa">ver todas</button></p>`:''}${rs.length?rs.map(r=>{const ent=r.ls.filter(p=>p.status==='entregue').length,sl=r.ls.filter(semLocal).length,pct=r.ls.length?Math.round(ent/r.ls.length*100):0;
+    <div class="list">${rFiltro?`<p class="meta" style="margin:0">Mostrando só a rota <b>${esc(rFiltro)}</b> · <button type="button" class="lnk" id="rfLimpa">ver todas</button></p>`:''}${rs.length?rs.map(r=>{const ent=r.ls.filter(p=>p.status==='entregue').length,sl=r.ls.filter(semLocal).length,pct=r.ls.length?Math.round(paradasFeitas(r.ls)/nParadas(r.ls)*100):0;
       return `<button class="card rcard" data-open="${esc(r.nome)}|${r.data}|${r.saida||1}" style="--c:var(--amber)">
         <div class="row"><span class="cli">${esc(r.nome)}${esc(rotSaida(r.nome,r.data,r.saida))}</span><span class="num">${r.data===h?'Hoje':esc(dBRc(r.data))}</span></div>
         ${(()=>{const inf=infoRota(r.nome,r.data,r.saida);return inf.veiculo||inf.motorista?`<div class="meta">${inf.veiculo?'Veículo '+esc(placa(inf.veiculo)):''}${inf.veiculo&&inf.motorista?' · ':''}${inf.motorista?esc(inf.motorista):''}</div>`:'<div class="meta"><span class="warn">Sem veículo/motorista</span></div>'})()}
         <div class="meta">${(()=>{const q=r.ls.find(p=>rdE(p)===2&&!p.redesp.loja);return q?'Saída: redespacho em '+esc(q.redesp.ponto):'Saída: loja '+esc(lojaNome(r.ls.length?lojaDaRota(r.ls):(infoRota(r.nome,r.data,r.saida).lojaSaida||'Matriz')))})()}</div>
-        <div class="meta">${txtParadas(r.ls)} · ${ent} entregue(s)${sl?` · <span class="warn">${sl} sem endereço/GPS</span>`:''}</div>
+        <div class="meta">${txtParadas(r.ls)} · ${txtFeitas(r.ls)}${sl?` · <span class="warn">${sl} sem endereço/GPS</span>`:''}</div>
         <div class="pbar"><i style="width:${pct}%"></i></div></button>`}).join(''):`<p class="empty">${rAnt?'Nenhuma rota anterior.':'Nenhuma rota programada. Envie um pedido e escolha a rota e a data.'}</p>`}</div>
     <div class="ract"><button class="btn" id="irCad">Cadastros: veículos, motoristas e rotas →</button></div>`;
 }
@@ -115,7 +118,7 @@ function renderRotaDet(){
   $('#rbody').innerHTML=`
     <div class="ract"><button class="btn" id="rvolta">← Rotas</button></div>
     <div class="rdet">${mini}${mapaVivo(ls,nums)}<div class="rmain">
-    <section class="rg"><h2 id="rTit">${esc(nome)}${esc(rotSaida(nome,data,sd))}${eu.perms?'':'<button type="button" class="linkbtn" id="rRen" title="Trocar a rota ou criar uma nova" style="font-size:14px">✎ Alterar rota</button>'}<small>${data===hoje()?'Hoje':esc(dBRc(data))} · ${txtParadas(ls)} · ${ls.length-ab.length} entregue(s)</small></h2>
+    <section class="rg"><h2 id="rTit">${esc(nome)}${esc(rotSaida(nome,data,sd))}${eu.perms?'':'<button type="button" class="linkbtn" id="rRen" title="Trocar a rota ou criar uma nova" style="font-size:14px">✎ Alterar rota</button>'}<small>${data===hoje()?'Hoje':esc(dBRc(data))} · ${txtParadas(ls)} · ${txtFeitas(ls)}</small></h2>
     ${barra}
     ${!ls.length?`<p class="msg">Esta saída ainda não tem pedidos. Use "Incluir pedidos nesta rota" abaixo, ou mova pedidos de outra saída pelo campo "Saída" de cada pedido.${eu.perms?'':' <button type="button" class="linkbtn" id="sdExcluir">Excluir esta saída</button>'}</p>`:''}
     ${(()=>{const inf=infoRota(nome,data,sd);if(eu.perms)return `<div class="g2 vfixo" style="margin:10px 0 4px"><div><span class="num">Veículo</span><b>${esc(inf.veiculo||'Não definido')}</b></div><div><span class="num">Motorista</span><b>${esc(inf.motorista||'Não definido')}</b></div></div>`;return `<div class="g2" style="margin:10px 0 4px">
@@ -443,7 +446,7 @@ function abrirDrive(){
   const waze=c?`https://waze.com/ul?ll=${encodeURIComponent(c)}&navigate=yes`:`https://waze.com/ul?q=${encodeURIComponent(dest)}&navigate=yes`;
   const gm=/^https?:/.test(dest)?dest:`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(dest)}`;
   $('#drvBody').innerHTML=`
-    <p class="num" style="margin:0">${esc(rSel.nome)}${esc(rotSaida(rSel.nome,rSel.data,rSel.saida))}${(()=>{const inf=infoRota(rSel.nome,rSel.data,rSel.saida);return (inf.veiculo?' · '+esc(placa(inf.veiculo)):'')+(inf.motorista?' · '+esc(inf.motorista):'')})()} · parada ${drvI+1} de ${ls.length} · ${feitas} entregue(s)</p>
+    <p class="num" style="margin:0">${esc(rSel.nome)}${esc(rotSaida(rSel.nome,rSel.data,rSel.saida))}${(()=>{const inf=infoRota(rSel.nome,rSel.data,rSel.saida);return (inf.veiculo?' · '+esc(placa(inf.veiculo)):'')+(inf.motorista?' · '+esc(inf.motorista):'')})()} · parada ${drvI+1} de ${ls.length} · ${txtFeitas(ls)}</p>
     <div class="pbar"><i style="width:${Math.round(feitas/ls.length*100)}%"></i></div>
     <div style="--c:${stOf(p.status).c};margin-top:10px">${stepper(p)}</div>
     ${p.fotoId?fotoSetorHtml(p):''}
