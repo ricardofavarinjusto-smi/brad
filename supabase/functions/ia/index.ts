@@ -8,7 +8,7 @@ const CORS = {
 };
 const MODELOS: Record<string, string> = {
   // "default" = leitura de pedido; "rapido" = tarefas simples. Troque aqui ou pelos segredos.
-  default: Deno.env.get("IA_MODELO") ?? "claude-haiku-5-5",
+  default: Deno.env.get("IA_MODELO") ?? "claude-sonnet-5-5",
   rapido: Deno.env.get("IA_MODELO_RAPIDO") ?? "claude-haiku-5-5",
 };
 
@@ -33,25 +33,36 @@ Deno.serve(async (req) => {
     }));
     content.push({ type: "text", text: prompt + "\n\nResponda somente com o JSON pedido, sem texto antes ou depois." });
 
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
+    const pedir = (model: string) => fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!,
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
       },
-      body: JSON.stringify({
-        model: MODELOS[modelTier] ?? MODELOS.default,
-        max_tokens: 2000,
-        messages: [{ role: "user", content }],
-      }),
+      body: JSON.stringify({ model, max_tokens: 8000, messages: [{ role: "user", content }] }),
     });
-    if (!r.ok) return json({ erro: "IA indisponível", status: r.status, detalhe: (await r.text()).slice(0, 300) }, 502);
-    const out = await r.json();
-    const texto = (out.content ?? []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
-    const m = texto.match(/[\[{][\s\S]*[\]}]/);
-    if (!m) return json({ erro: "resposta sem JSON" }, 502);
-    return json({ resultado: JSON.parse(m[0]) });
+    // tenta de novo quando a IA está sobrecarregada; no fim, tenta o modelo rápido
+    const modelos = [MODELOS[modelTier] ?? MODELOS.default, MODELOS[modelTier] ?? MODELOS.default, MODELOS.rapido];
+    let ultimoErro = "";
+    for (let t = 0; t < modelos.length; t++) {
+      if (t) await new Promise((ok) => setTimeout(ok, 1500 * t));
+      const r = await pedir(modelos[t]);
+      if (!r.ok) {
+        ultimoErro = `${r.status} ${(await r.text()).slice(0, 300)}`;
+        console.error("IA erro", modelos[t], ultimoErro);
+        if (r.status === 401 || r.status === 403) break;
+        continue;
+      }
+      const out = await r.json();
+      const texto = (out.content ?? []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
+      const ini = texto.search(/[\[{]/), fim = Math.max(texto.lastIndexOf("}"), texto.lastIndexOf("]"));
+      if (ini >= 0 && fim > ini) {
+        try { return json({ resultado: JSON.parse(texto.slice(ini, fim + 1)) }); } catch (e) { ultimoErro = "JSON inválido: " + String(e); }
+      } else ultimoErro = "resposta sem JSON (" + out.stop_reason + ")";
+      console.error("IA resposta", modelos[t], ultimoErro, texto.slice(0, 200));
+    }
+    return json({ erro: "IA não conseguiu ler", detalhe: ultimoErro }, 502);
   } catch (e) {
     return json({ erro: String(e) }, 500);
   }
