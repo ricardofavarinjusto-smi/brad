@@ -185,6 +185,8 @@ let manterOrdem=false;
 async function salvar(p){
   if(bloqueado())return false;
   const i=todosPedidos.findIndex(x=>x.id===p.id),antes=i<0?null:todosPedidos[i];
+  if(ATIVO(p)&&normNota(p.nota)){const outro=todosPedidos.find(x=>x.id!==p.id&&ATIVO(x)&&normNota(x.nota)===normNota(p.nota));
+    if(outro&&(!antes||!ATIVO(antes)||normNota(antes.nota)!==normNota(p.nota)||(p.rota&&p.rota!==antes.rota))){toast(`Pedido nº ${p.nota} já está lançado em #${outro.numero}${outro.rota?' (rota '+outro.rota+')':''}. Um pedido só pode estar em uma rota — cancele a cópia que sobrou.`);return false}}
   // pedido que entra numa rota (nova ou outra saída/dia) vai para o fim da ordem de entrega
   if(!manterOrdem&&p.rota&&p.data&&p.status!=='cancelado'&&(!antes||antes.rota!==p.rota||antes.data!==p.data||sOf(antes)!==sOf(p))){
     const na=todosPedidos.filter(q=>q.id!==p.id&&q.rota===p.rota&&q.data===p.data&&sOf(q)===sOf(p)&&q.status!=='cancelado'),os=na.map(q=>q.rotaOrdem??-1);
@@ -479,6 +481,11 @@ f.addEventListener('submit',async e=>{
   if(!$('#dataAviso').hidden){$('#dataAviso').scrollIntoView({block:'center',behavior:'smooth'});return toast('Confirme a data de entrega')}
   if(!$('#vendAviso').hidden&&!f.vendedor.value){$('#vendAviso').scrollIntoView({block:'center',behavior:'smooth'});return toast('Selecione ou adicione o vendedor (ou toque em “Seguir sem vendedor”)')}
   const v=Object.fromEntries(new FormData(f));
+  // regra: todo pedido precisa do número do pedido, e o mesmo número só pode existir uma vez em aberto
+  {const old0=pedidos.find(x=>x.id===editId);
+   if(!normNota(v.nota)&&(!old0||normNota(old0.nota))&&!['cancelado'].includes(v.status)){f.nota.focus();f.nota.scrollIntoView({block:'center',behavior:'smooth'});return toast('Informe o número do pedido (Nº). Sem ele o pedido não pode ser lançado.')}
+   const outro=normNota(v.nota)&&v.status!=='cancelado'&&todosPedidos.find(x=>x.id!==editId&&ATIVO(x)&&normNota(x.nota)===normNota(v.nota));
+   if(outro&&!(dupMerge&&dupMerge.id===outro.id)){if(editId)return toast(`O pedido nº ${v.nota} já está lançado (#${outro.numero}${outro.rota?' · rota '+outro.rota:''}). Um pedido só pode estar lançado uma vez.`);if(!dupOk)return mostrarDup(outro)}}
   if(!editId&&!dupOk){const d=acharDuplicado(v);if(d)return mostrarDup(d)}
   if(v.rota==='__nova'){
     const n=$('#nrota').value.trim().toUpperCase().replace(/\s+/g,' ');if(!n)return $('#nrota').focus();
