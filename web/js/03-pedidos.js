@@ -425,7 +425,7 @@ function abrir(id){
   fillVend(p?.vendedor||'');avisoVend(null);avisoData(null);$('#dataAviso').dataset.ok='';
   mostrarConf(p?.confTelhas||null);
   if(p&&entregaAntesEnvio(p))queueMicrotask(()=>avisoData(f.data.value));
-  if(p){for(const k of ['cliente','telefone','cidade','endereco','fonte','localGps','loja','vendedor','telhas','itens','valor','nota','data','status','veiculo','obs'])if(f[k])f[k].value=p[k]??'';f.endereco.value=endEntrega(p)}
+  if(p){for(const k of ['cliente','codCliente','telefone','cidade','endereco','fonte','localGps','loja','vendedor','telhas','itens','valor','nota','data','status','veiculo','obs'])if(f[k])f[k].value=p[k]??'';f.endereco.value=endEntrega(p)}
   else{f.data.value=hoje();f.status.value='novo';f.loja.value=$('#loja').value||'Matriz'}
   fillSaida(p?sOf(p):1);
   const fid=p?.fotoId;
