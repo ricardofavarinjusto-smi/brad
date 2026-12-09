@@ -18,7 +18,11 @@ function entregasPeriodo(){
   return pedidos.filter(p=>p.status==='entregue').map(p=>{const inf=infoRota(p.rota||'',p.data||'',sOf(p));return {...p,dEnt:dataEntrega(p),veic:inf.veiculo||'',mot:inf.motorista||''}})
     .filter(p=>(!de||p.dEnt>=de)&&(!ate||p.dEnt<=ate));
 }
-function agrupa(ls,k){const g={};for(const p of ls){const n=p[k]||'(não informado)';(g[n]||=[]).push(p)}return Object.entries(g).map(([n,l])=>({n,qt:l.length,v:l.reduce((s,p)=>s+numV(p.valor),0),rotas:new Set(l.map(p=>p.rota+p.data+sOf(p))).size})).sort((a,b)=>b.qt-a.qt)}
+// nomes iguais com/sem acento ou maiúscula (André/Andre/ANDRE) contam como a mesma pessoa
+const chaveNome=n=>String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function agrupa(ls,k){const g={},nomes={};for(const p of ls){const n=p[k]||'(não informado)',c=chaveNome(n);(g[c]||=[]).push(p);(nomes[c]||={})[n]=(nomes[c][n]||0)+1}
+  const exibir=c=>Object.entries(nomes[c]).sort((a,b)=>b[1]-a[1]||(/[^\x00-\x7f]/.test(b[0])?1:0)-(/[^\x00-\x7f]/.test(a[0])?1:0))[0][0];
+  return Object.entries(g).map(([c,l])=>({n:exibir(c),qt:l.length,v:l.reduce((s,p)=>s+numV(p.valor),0),rotas:new Set(l.map(p=>p.rota+p.data+sOf(p))).size})).sort((a,b)=>b.qt-a.qt)}
 function renderRel(){
   if(!$('#relDe').value)relPreset('mes');
   const ls=entregasPeriodo(),veics=[...new Set([...veiculosLista(),...ls.map(p=>p.veic).filter(Boolean)])];
