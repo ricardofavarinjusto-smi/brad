@@ -64,7 +64,11 @@
           const r = ev.new && ev.new.id ? ev.new : null, velho = ev.old;
           if (ev.eventType === 'DELETE') s.mapa.delete(velho.id); else if (r) s.mapa.set(r.id, { id: r.id, data: r.data });
           avisar(s);
-        }).subscribe();
+        }).subscribe(st => {
+          // se a conexão em tempo real caiu (celular em repouso, internet oscilando), relê tudo ao voltar
+          if (st === 'SUBSCRIBED') { if (s.caiu) { s.caiu = false; carregar(col); } }
+          else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') s.caiu = true;
+        });
       carregar(col);
     }
     s.cbs.add(cb); if (err) s.errs.add(err);
@@ -72,6 +76,13 @@
     return () => { s.cbs.delete(cb); if (err) s.errs.delete(err); };
   }
   const recarregarTudo = () => { for (const col of subs.keys()) carregar(col); };
+  // ao voltar para o app depois de um tempo fora, relê os dados (eventos podem ter se perdido)
+  let saiuEm = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saiuEm = Date.now();
+    else if (saiuEm && Date.now() - saiuEm > 15000) recarregarTudo();
+  });
+  window.addEventListener('online', () => recarregarTudo());
 
   function docRef(col, id) {
     return {

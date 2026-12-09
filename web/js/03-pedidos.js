@@ -179,7 +179,6 @@ const ehObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function difPedido(a,b){const d={};
   for(const k of new Set([...Object.keys(a),...Object.keys(b)])){if(k==='id')continue;const va=a[k],vb=b[k];
     if(JSON.stringify(va)===JSON.stringify(vb))continue;
-    if(ehObj(va)&&ehObj(vb)&&Object.keys(va).some(x=>!(x in vb)))return null;
     d[k]=vb===undefined?null:vb}
   return d}
 let manterOrdem=false;
