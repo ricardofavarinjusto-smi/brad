@@ -419,7 +419,12 @@ $('#rbody').onclick=async e=>{
     if(t.dataset.c!==k){t.dataset.c=k;t.textContent=`Confirmar: ${alvo.length} pedido(s) → ${nomeK}`;return}
     t.disabled=true;t.innerHTML='<span class="spin"></span>Aplicando…';let n=0;
     if(k==='rota'){const f=faltaVM(alvo[0]);if(f.length){t.disabled=false;t.textContent='Aplicar a todos';delete t.dataset.c;return alertaVM(alvo[0],f)}}
-    for(const o of alvo){if(await (rdk?chegouRedesp(o):mudar(o,k)))n++}
+    // confere no servidor se cada pedido ainda está nesta rota/dia/saída (pode ter sido movido em outro aparelho)
+    let fora=0;const {nome:rn,data:rd}=rSel,rs=rSel.saida||1;
+    for(let o of alvo){
+      if(db){try{const d=await db.collection('pedidos').doc(o.id).get();if(d.exists){const f=d.data();if(f.rota!==rn||f.data!==rd||sOf(f)!==rs||f.status==='cancelado'){fora++;continue}o={...f,id:o.id}}}catch(e){}}
+      if(await (rdk?chegouRedesp(o):mudar(o,k)))n++}
+    if(fora)setTimeout(()=>toast(`${fora} pedido(s) não foram alterados porque já tinham saído desta rota.`),1500);
     if(rdk){toast(`${n} pedido(s) → ${nomeK}`);return renderRota()}
     if(k==='cancelado'){rSel=null}
     toast(`${n} pedido(s) da rota → ${stOf(k).n}`);return renderRota();
