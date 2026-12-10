@@ -179,8 +179,15 @@
       }
       if (tool === 'static_map_image_tool') {
         const { center: ce, zoom, size, highDensity } = inp;
-        const url = `${MB}/styles/v1/mapbox/streets-v12/static/${ce.longitude},${ce.latitude},${zoom}/${size.width}x${size.height}${highDensity ? '@2x' : ''}?attribution=false&logo=false&${tk()}`;
-        const r = await fetch(url); if (!r.ok) throw new Error('Mapbox ' + r.status);
+        const base = `${MB}/styles/v1/mapbox/streets-v12/static/${ce.longitude},${ce.latitude},${zoom}/${size.width}x${size.height}${highDensity ? '@2x' : ''}?attribution=false&logo=false`;
+        // guarda as imagens no aparelho: o mesmo mapa não é baixado de novo do Mapbox (economiza a cota gratuita)
+        let cache = null; try { cache = await caches.open('brad-mapas-v1'); } catch (e) {}
+        let r = cache && await cache.match(base).catch(() => null);
+        if (!r) {
+          r = await fetch(base + '&' + tk());
+          if (!r.ok) { console.warn('Mapbox imagem', r.status, await r.text().catch(() => '')); throw new Error('Mapbox ' + r.status); }
+          if (cache) try { await cache.put(base, r.clone()); } catch (e) {}
+        }
         const blob = await r.blob();
         return { content: [{ type: 'image', data: await b64(blob), mimeType: blob.type || 'image/png' }] };
       }

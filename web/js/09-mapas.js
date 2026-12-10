@@ -66,13 +66,13 @@ function mbVista(pts){
 }
 function mbXY(v,p){return{x:MW/2+mercX(p.lng,v.z)-mercX(v.lng,v.z),y:MH/2+mercY(p.lat,v.z)-mercY(v.lat,v.z)}}
 const mbImgP={},mbFalhas={};
-function mbImagem(v){const k=v.z+'|'+v.lng.toFixed(5)+'|'+v.lat.toFixed(5);if(mbImg[k])return Promise.resolve(mbImg[k]);if(!mbImgP[k])mbImgP[k]=mbImagem0(v,k).finally(()=>{delete mbImgP[k]});return mbImgP[k]}
+function mbImagem(v){const k=v.z+'|'+v.lng.toFixed(5)+'|'+v.lat.toFixed(5);if(k in mbImg)return Promise.resolve(mbImg[k]);if(!mbImgP[k])mbImgP[k]=mbImagem0(v,k).finally(()=>{delete mbImgP[k]});return mbImgP[k]}
 async function mbImagem0(v,k){
   const pay=await mbCall('static_map_image_tool',{center:{longitude:+v.lng.toFixed(6),latitude:+v.lat.toFixed(6)},zoom:v.z,size:{width:MW,height:MH},style:'mapbox/streets-v12'});
   const {img}=mbTextos(pay);let u=null;
   if(img.length){const s=img[0],i=s.indexOf('|');u=i>0&&i<40?`data:${s.slice(0,i)};base64,${s.slice(i+1)}`:`data:image/${s.startsWith('/9j/')?'jpeg':'png'};base64,${s}`}
   if(u)u=await mbTestaImg(u);
-  if(u)mbImg[k]=u;else if((mbFalhas[k]=(mbFalhas[k]||0)+1)<=3)setTimeout(()=>{try{mbAgendar()}catch(e){}},20000*mbFalhas[k]); // falhou: não guarda, tenta de novo depois
+  mbImg[k]=u;if(!u&&(mbFalhas[k]=(mbFalhas[k]||0)+1)<=3)setTimeout(()=>{delete mbImg[k];try{mbAgendar()}catch(e){}},20000*mbFalhas[k]); // falhou: não guarda, tenta de novo depois
   return u;
 }
 function mbCarrega(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);i.src=src;setTimeout(()=>r(false),8000)})}
@@ -114,7 +114,7 @@ function mbAgendar(){clearTimeout(mbTimer);mbCarreg=true;mbTimer=setTimeout(asyn
 let mbOver=null,mbUltImg=null,mbImgT=0;
 function rmapaAtual(){return document.body.dataset.v==='entregas'?document.querySelector('#entregas .rmapa'):[...document.querySelectorAll('.rmapa')].find(x=>!x.closest('#entregas'))}
 function mbRedesenhar(){if(!mvLast)return;const el=rmapaAtual();if(!el)return;const t=document.createElement('div');t.innerHTML=mapaVivo(mvLast.ls,mvLast.nums,true);el.replaceWith(t.firstElementChild)}
-function mbImgAgendar(){clearTimeout(mbImgT);mbImgT=setTimeout(async()=>{if(!mvLast||!mbx)return;const d=mbDados(mvLast.ls,mvLast.nums);const k=d.v.z+'|'+d.v.lng.toFixed(5)+'|'+d.v.lat.toFixed(5);if(mbImg[k])return;try{await mbImagem(d.v)}catch(e){mbxErr=mbMsg(e)}mbRedesenhar()},350)}
+function mbImgAgendar(){clearTimeout(mbImgT);mbImgT=setTimeout(async()=>{if(!mvLast||!mbx)return;const d=mbDados(mvLast.ls,mvLast.nums);const k=d.v.z+'|'+d.v.lng.toFixed(5)+'|'+d.v.lat.toFixed(5);if(k in mbImg)return;try{await mbImagem(d.v)}catch(e){mbxErr=mbMsg(e)}mbRedesenhar()},350)}
 function mbInvXY(v,x,y){const ws=512*2**v.z,X=mercX(v.lng,v.z)+x-MW/2,Y=mercY(v.lat,v.z)+y-MH/2;return{lng:X/ws*360-180,lat:Math.atan(Math.sinh(Math.PI*(1-2*Y/ws)))*180/Math.PI}}
 document.addEventListener('click',e=>{const b=e.target.closest('.rmapa [data-mz]');if(!b||!mvLast)return;e.preventDefault();e.stopPropagation();
   const d=mbDados(mvLast.ls,mvLast.nums),dz=+b.dataset.mz;
