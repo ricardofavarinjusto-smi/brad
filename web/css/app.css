@@ -377,3 +377,11 @@ body.seminc #phint{display:none!important}
 .pwwrap{position:relative;display:block}.pwwrap input{width:100%;padding-right:48px}.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;color:var(--mut);display:grid;place-items:center;min-height:0}.pweye.on{color:var(--blue)}
 
 .entdlg{border:0;border-radius:18px;padding:0;max-width:min(520px,94vw);width:100%}.entdlg::backdrop{background:rgba(0,0,0,.45)}.entdlg .colwrap{padding:18px;display:grid;gap:12px}.entdlg .colbig{display:grid;grid-template-columns:1fr 1fr;gap:10px}.entdlg .colbig .btn{display:grid;gap:2px;padding:18px 10px;font-size:18px;font-weight:800;justify-items:center}.entdlg .colbig small{font-size:12px;font-weight:600;opacity:.85}.entdlg textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px}.entparc{background:color-mix(in srgb,#e07a10 14%,transparent);color:#9a4f00}
+
+/* lista de rotas compacta: vários quadros por tela */
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.rlist .rcard{padding:8px 12px;margin:0;gap:2px}
+.rlist .rcard .row{margin:0}
+.rlist .rcard .cli{font-size:15px}
+.rlist .rcard .meta{font-size:12.5px;margin:1px 0;line-height:1.35}
+.rlist .rcard .pbar{height:4px;margin-top:5px}
