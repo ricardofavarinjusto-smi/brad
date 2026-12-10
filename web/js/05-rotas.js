@@ -655,7 +655,7 @@ $('#vrota').onclick=()=>setView(document.body.dataset.v==='rota'?'lista':'rota')
 })();
 
 // ---------- MAPA GERAL: todos os pedidos não entregues ----------
-let mgMapa=null,mgMarc=[],mgSig='';
+let mgMapa=null,mgMarc=[],mgSig='',mgF={ab:true,ent:false,de:'',ate:''};
 const CORES_ROTA=['#2563eb','#dc2626','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#65a30d','#4f46e5','#b45309','#0d9488','#e11d48'];
 function carregarMapboxGL(){
   if(window.mapboxgl)return Promise.resolve();
@@ -665,11 +665,19 @@ function carregarMapboxGL(){
 function pontoGeral(p){const c=coordsDe(p.localGps);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,aprox:false}}
   const g=typeof mbQ==='function'&&mbGeo[mbQ(p)];if(g)return{...g,aprox:false};return pontoDe(p)}
 async function renderMapaGeral(){
-  const ls=pedidos.filter(p=>!['entregue','cancelado'].includes(p.status));
+  const dRef=p=>p.status==='entregue'?dataEntrega(p):p.data||'';
+  const ls=pedidos.filter(p=>p.status!=='cancelado'&&(p.status==='entregue'?mgF.ent:mgF.ab)&&(!mgF.de||dRef(p)>=mgF.de)&&(!mgF.ate||dRef(p)<=mgF.ate));
   const rotas=[...new Set(ls.map(p=>p.rota||'(sem rota)'))].sort(ordAlfa),cor=r=>r==='(sem rota)'?'#6b7280':CORES_ROTA[rotas.filter(x=>x!=='(sem rota)').indexOf(r)%CORES_ROTA.length];
   const com=ls.map(p=>({p,pt:pontoGeral(p)})).filter(x=>x.pt),sem=ls.length-com.length,aprox=com.filter(x=>x.pt.aprox).length;
   const sig=JSON.stringify(com.map(x=>[x.p.id,x.p.rota,x.p.status,x.pt.lat,x.pt.lng]));if(mgMapa&&$('#mgeral')&&sig===mgSig)return;mgSig=sig;
-  $('#rbody').innerHTML=`<section class="rg"><h2>Mapa geral<small>${ls.length} pedido(s) não entregue(s)</small></h2>
+  const nE=ls.filter(p=>p.status==='entregue').length;
+  if(!$('#mgfil'))mgSig='';
+  const sig0=JSON.stringify(mgF);
+  if(!$('#mgfil')||$('#mgfil').dataset.f!==sig0)mgSig='';
+  $('#rbody').innerHTML=`<section class="rg"><h2>Mapa geral<small>${ls.length-nE} a entregar${nE?` · ${nE} entregue(s)`:''}</small></h2>
+    <div class="mgfil" id="mgfil" data-f='${esc(sig0)}'><label class="chk"><input type="checkbox" data-mgf="ab" ${mgF.ab?'checked':''}> Pedidos a entregar</label><label class="chk"><input type="checkbox" data-mgf="ent" ${mgF.ent?'checked':''}> Pedidos entregues</label>
+      <label>De<input type="date" data-mgf="de" value="${mgF.de}"></label><label>Até<input type="date" data-mgf="ate" value="${mgF.ate}"></label>
+      <span class="meta">Período: data de entrega (para os entregues, o dia em que foram entregues).${mgF.de||mgF.ate?' <button type="button" class="lnk" data-mgf="limpa">limpar período</button>':''}</span></div>
     <div class="mgleg">${rotas.map(r=>`<span><i style="background:${cor(r)}"></i>${esc(r)} (${ls.filter(p=>(p.rota||'(sem rota)')===r).length})</span>`).join('')}</div>
     <div id="mgeral" style="height:70vh;border-radius:14px;overflow:hidden;margin-top:8px;background:var(--line)"></div>
     <p class="meta">Toque num ponto para ver o pedido.${aprox?` ${aprox} pedido(s) sem GPS aparecem no centro aproximado da cidade.`:''}${sem?` <span class="warn">${sem} pedido(s) sem endereço/cidade não aparecem.</span>`:''}</p></section>`;
@@ -680,9 +688,11 @@ async function renderMapaGeral(){
   mgMapa.addControl(new mapboxgl.NavigationControl());mgMarc=[];
   const b=new mapboxgl.LngLatBounds();
   for(const {p,pt} of com){
-    const el=document.createElement('div');el.className='mgpin'+(pt.aprox?' aprox':'');el.style.background=cor(p.rota||'(sem rota)');
+    const el=document.createElement('div');el.className='mgpin'+(pt.aprox?' aprox':'')+(p.status==='entregue'?' ent':'');el.style.background=cor(p.rota||'(sem rota)');
     const pop=new mapboxgl.Popup({offset:12}).setHTML(`<b>${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</b> · ${esc(p.cliente||'')}<br>${esc(p.rota||'Sem rota')}${p.data?' · '+esc(dBRc(p.data)):''}<br><span style="color:#666">${esc(stOf(p.status).n)}${pt.aprox?' · local aproximado':''}</span>`);
     mgMarc.push(new mapboxgl.Marker({element:el}).setLngLat([pt.lng,pt.lat]).setPopup(pop).addTo(mgMapa));b.extend([pt.lng,pt.lat]);
   }
   if(com.length)mgMapa.fitBounds(b,{padding:40,maxZoom:13,duration:0});
 }
+document.addEventListener('change',e=>{const k=e.target.dataset?.mgf;if(!k||k==='limpa')return;mgF[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;renderMapaGeral()});
+document.addEventListener('click',e=>{if(e.target.dataset?.mgf==='limpa'){mgF.de=mgF.ate='';renderMapaGeral()}});

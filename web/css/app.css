@@ -395,3 +395,5 @@ body.seminc #phint{display:none!important}
 .mgleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px}
 .mgleg span{display:inline-flex;align-items:center;gap:5px}.mgleg i{width:11px;height:11px;border-radius:50%;display:inline-block}
 .mgpin{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);cursor:pointer}.mgpin.aprox{opacity:.55;border-style:dashed}
+.mgfil{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;margin:6px 0}.mgfil label{margin:0}.mgfil input[type=date]{width:auto}
+.mgpin.ent{border-radius:3px;opacity:.85;box-shadow:0 0 0 2px #16a34a,0 1px 4px rgba(0,0,0,.45)}
