@@ -202,11 +202,14 @@ function cmPonto(p){const c=coordsDe(p.localGps);if(c){const[a,b]=c.split(',').m
 function cmVista(p,pt){const o=cmV[p.id];return o&&o.lat0===pt.lat&&o.lng0===pt.lng?o:{z:15,lng:pt.lng,lat:pt.lat}}
 const cmK=v=>v.z+'|'+v.lng.toFixed(5)+'|'+v.lat.toFixed(5);
 const cmXY=(v,p)=>({x:CMW/2+mercX(p.lng,v.z)-mercX(v.lng,v.z),y:CMH/2+mercY(p.lat,v.z)-mercY(v.lat,v.z)});
+const cmAbertos=new Set();
 function cmHtml(p){
   try{
     const sem=t=>`<aside class="cmapa"><div class="cmload">${t}</div></aside>`;
     if(!mbx)return sem('Mapa disponível com o Mapbox conectado');
     if(!endEntrega(p)&&!coordsDe(p.localGps))return sem('Sem endereço de entrega');
+    // mini mapa só quando a pessoa pede (economiza a cota de imagens do Mapbox)
+    if(!String(p.id).startsWith('ep:')&&!cmAbertos.has(p.id))return `<aside class="cmapa"><button type="button" class="cmver" data-cmver="${p.id}">📍 Ver mapa</button></aside>`;
     const pt=cmPonto(p),q=mbQ(p);
     if(!pt)return q&&mbGeo[q]===null?sem('Endereço não encontrado no mapa — confira o endereço ou cole o GPS'):`<aside class="cmapa" data-cm="${p.id}"><div class="cmload">carregando mapa…</div></aside>`;
     const v=cmVista(p,pt),img=cmImg[cmK(v)],c=cmXY(v,pt);
@@ -353,3 +356,4 @@ $('#mapaSvg').addEventListener('wheel',e=>{if(!mapa)return;e.preventDefault();co
  $('#mapaSvg').addEventListener('pointerdown',e=>{if(!mapa||e.target.closest('[data-gi]'))return;pan={x:e.clientX,y:e.clientY,v:{...mapa.view}};mapa.arrastou=false;try{$('#mapaSvg').setPointerCapture(e.pointerId)}catch(err){}});
  $('#mapaSvg').addEventListener('pointermove',e=>{if(!pan||!mapa)return;const r=$('#mapaSvg').getBoundingClientRect(),sc=Math.max(pan.v.w/r.width,pan.v.h/r.height),dx=(e.clientX-pan.x)*sc,dy=(e.clientY-pan.y)*sc;if(Math.abs(dx)+Math.abs(dy)>0.5)mapa.arrastou=true;mapa.view={...pan.v,x:pan.v.x-dx,y:pan.v.y-dy};renderMapa()});
  $('#mapaSvg').addEventListener('pointerup',()=>{pan=null;setTimeout(()=>{if(mapa)mapa.arrastou=false},30)});}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-cmver]');if(!b)return;const id=b.dataset.cmver;cmAbertos.add(id);const p=cmGet(id);if(!p)return;const t=document.createElement('div');t.innerHTML=cmHtml(p);const n=t.firstElementChild;b.closest('.cmapa').replaceWith(n);try{cmObservar&&cmObservar()}catch(err){}});
