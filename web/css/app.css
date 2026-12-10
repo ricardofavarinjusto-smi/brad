@@ -386,3 +386,5 @@ body.seminc #phint{display:none!important}
 .rlist .rcard .meta{font-size:12.5px;margin:1px 0;line-height:1.35}
 .rlist .rcard .pbar{height:4px;margin-top:5px}
 @media (max-width:700px){.rlist{grid-template-columns:1fr}}
+.rlist .rdia{grid-column:1/-1;margin:10px 0 0;font-size:14px;text-transform:capitalize;color:var(--muted,#667)}
+.rlist .rdia:first-child{margin-top:0}
