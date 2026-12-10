@@ -690,9 +690,19 @@ async function renderMapaGeral(){
   for(const {p,pt} of com){
     const el=document.createElement('div');el.className='mgpin'+(pt.aprox?' aprox':'')+(p.status==='entregue'?' ent':'');el.style.background=cor(p.rota||'(sem rota)');
     const pop=new mapboxgl.Popup({offset:12}).setHTML(`<b>${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</b> · ${esc(p.cliente||'')}<br>${esc(p.rota||'Sem rota')}${p.data?' · '+esc(dBRc(p.data)):''}<br><span style="color:#666">${esc(stOf(p.status).n)}${pt.aprox?' · local aproximado':''}</span>`);
-    mgMarc.push(new mapboxgl.Marker({element:el}).setLngLat([pt.lng,pt.lat]).setPopup(pop).addTo(mgMapa));b.extend([pt.lng,pt.lat]);
+    const mk=new mapboxgl.Marker({element:el}).setLngLat([pt.lng,pt.lat]).setPopup(pop).addTo(mgMapa);mk._p=p;mk._el=el;mgMarc.push(mk);b.extend([pt.lng,pt.lat]);
   }
+  mgGeocodificar(mgMapa);
   if(com.length)mgMapa.fitBounds(b,{padding:40,maxZoom:13,duration:0});
 }
 document.addEventListener('change',e=>{const k=e.target.dataset?.mgf;if(!k||k==='limpa')return;mgF[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;renderMapaGeral()});
 document.addEventListener('click',e=>{if(e.target.dataset?.mgf==='limpa'){mgF.de=mgF.ate='';renderMapaGeral()}});
+// pedidos sem GPS: procura o endereço no mapa (o mesmo endereço usado no mapa da rota) e move o ponto para o lugar certo
+async function mgGeocodificar(m){
+  if(typeof mbx==='undefined'||!mbx)return;
+  const fila=mgMarc.filter(k=>k._el.classList.contains('aprox')&&mbQ(k._p));let i=0,mudou=false;
+  const um=async()=>{while(i<fila.length&&mgMapa===m){const k=fila[i++],p=k._p,c=CIDADE_XY[cidEnt(p)||p.cidade];
+    try{const pt=await mbGeocode(mbQ(p),c?{lat:c[0],lng:c[1]}:null);if(pt&&mgMapa===m){k.setLngLat([pt.lng,pt.lat]);k._el.classList.remove('aprox');mudou=true}}catch(e){}}};
+  await Promise.all([um(),um(),um(),um()]);
+  if(mudou){try{mbSalvaGeo()}catch(e){}}
+}
