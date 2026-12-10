@@ -155,10 +155,10 @@ function renderRotaDet(){
       <div class="row"><span class="cli" style="font-size:17px">${esc(p.cliente)}</span><span class="num">#${p.numero}${p.nota?' · Nº '+esc(p.nota):''}</span></div>
       ${seloParcial(p)}${seloRet(p)}${seloDup(p)}${seloRedesp(p)}${ligados(p)}${entregaAntesEnvio(p)?`<div class="meta warn">⚠ Entrega anterior ao envio do pedido (${esc(dBRc(dataEnvio(p)))}).</div>`:''}
       <div class="meta">${gp?(coordsDe(p.localGps)||p.localGps?`GPS: ${esc(endOf(p))}`:'<span class="warn">GPS/Mapa sem localização</span>'):esc(endEntrega(p)||'Sem endereço')} · ${esc(p.cidade)} · <span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span></div>
-      ${p.telhas?`<div class="meta" style="white-space:pre-wrap"><b>Telhas:</b> ${esc(p.telhas)}</div>`:''}
-      ${p.confTelhas?`<div style="margin:6px 0"><span class="${p.confTelhas.ok===false?'warn':p.confTelhas.ok?'gpsok':'num'}" style="white-space:normal;border-radius:10px;display:inline-block;padding:6px 10px">${esc(p.confTelhas.texto)}</span></div>`:''}
-      ${p.itens?`<div class="meta" style="white-space:pre-wrap">${esc(p.itens)}</div>`:''}
-      ${p.obs?`<div class="meta">Obs.: ${esc(p.obs)}</div>`:''}
+      ${!eu.perms&&p.telhas?`<div class="meta" style="white-space:pre-wrap"><b>Telhas:</b> ${esc(p.telhas)}</div>`:''}
+      ${!eu.perms&&p.confTelhas?`<div style="margin:6px 0"><span class="${p.confTelhas.ok===false?'warn':p.confTelhas.ok?'gpsok':'num'}" style="white-space:normal;border-radius:10px;display:inline-block;padding:6px 10px">${esc(p.confTelhas.texto)}</span></div>`:''}
+      ${!eu.perms&&p.itens?`<div class="meta" style="white-space:pre-wrap">${esc(p.itens)}</div>`:''}
+      ${!eu.perms&&p.obs?`<div class="meta">Obs.: ${esc(p.obs)}</div>`:''}
       ${galeria(p.midias,'p:'+p.id)}
       <div class="mv">
         ${p.status!=='entregue'?`<button class="btn ok" data-ent="${p.id}">✓ Entregue</button>`:''}
