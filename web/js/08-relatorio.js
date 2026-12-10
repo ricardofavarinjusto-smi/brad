@@ -37,7 +37,7 @@ function renderRel(){
     (semInfo?`<p class="msg err" style="margin-top:14px">${semInfo} entrega(s) do período estão em rotas sem veículo ou motorista escolhido e aparecem como "(não informado)".</p>`:'')+
     `<p class="meta">Conta os pedidos com situação "Entregue", pela data em que foram marcados como entregues. Veículo e motorista vêm da rota do pedido naquele dia.</p>`;
   $('#relCsv').hidden=!downloads;
-  renderTelhas();
+  renderTelhas();renderColagem();
 }
 /* ---------- TELHAS POR DIA ---------- */
 const semAc=t=>String(t||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -117,4 +117,33 @@ $('#relCsv').onclick=async()=>{
   const ls=entregasPeriodo().filter(p=>!relVeic||p.veic===relVeic);
   const rows=[['Data entrega','Pedido','Nº','Cliente','Rota','Veículo','Motorista','Valor'],...ls.map(p=>[dBRc(p.dEnt),'#'+p.numero,p.nota,p.cliente,p.rota,p.veic,p.mot,numV(p.valor).toFixed(2).replace('.',',')])];
   try{await downloads.save({filename:`relatorio-entregas-${$('#relDe').value}-a-${$('#relAte').value}.csv`,data:'﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n')});toast('Planilha gerada')}catch(e){toast('Download cancelado')}
+};
+
+// ---------- COLAGEM EXECUTADA POR DIA ----------
+const metrosCol=p=>(p.telhasPed||[]).filter(t=>(t.unidade||'m')==='m').reduce((a,t)=>a+(+t.qtd||0),0);
+function colagensPeriodo(){
+  const de=$('#colDe').value,ate=$('#colAte').value,out=[];
+  for(const p of pedidos){
+    if(p.colagem?.t)out.push({p,t:p.colagem.t,por:p.colagem.por||[],tipo:'Total',m:metrosCol(p),obs:''});
+    for(const x of p.colagemParcial||[])out.push({p,t:x.t,por:x.por||[],tipo:'Parcial',m:0,obs:x.obs||''});
+  }
+  return out.map(c=>({...c,dia:isoD(c.t)})).filter(c=>(!de||c.dia>=de)&&(!ate||c.dia<=ate)).sort((a,b)=>a.t.localeCompare(b.t));
+}
+function renderColagem(){
+  if(!$('#colDe').value){$('#colDe').value=hoje().slice(0,8)+'01';$('#colAte').value=hoje()}
+  const ls=colagensPeriodo(),dias={};for(const c of ls)(dias[c.dia]||=[]).push(c);
+  const ks=Object.keys(dias).sort().reverse(),h=hoje(),hr=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const tabDia=l=>`<div class="scroll"><table class="rt"><thead><tr><th>Hora</th><th>Pedido</th><th>Cliente</th><th>Equipe</th><th>Colagem</th><th>Metros</th></tr></thead><tbody>${l.map(c=>`<tr><td>${hr(c.t)}</td><td>${c.p.nota?'Nº '+esc(c.p.nota):'#'+c.p.numero}</td><td>${esc(c.p.cliente||'')}</td><td>${esc(c.por.join(', '))}</td><td>${c.tipo==='Parcial'?'<span class="warn">Parcial</span>'+(c.obs?' · '+esc(c.obs):''):'Total'}</td><td class="n">${fmtN(c.m)}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="5">Total do dia — ${l.filter(c=>c.tipo==='Total').length} pedido(s) colado(s)${l.some(c=>c.tipo==='Parcial')?` + ${l.filter(c=>c.tipo==='Parcial').length} parcial(is)`:''}</td><td class="n">${fmtN(l.reduce((a,c)=>a+c.m,0))}</td></tr></tbody></table></div>`;
+  const pes={};for(const c of ls.filter(c=>c.tipo==='Total'))for(const n of c.por){const g=(pes[n]||={n,q:0,m:0});g.q++;g.m+=c.m}
+  const pr=Object.values(pes).sort((a,b)=>b.m-a.m||b.q-a.q);
+  $('#colBody').innerHTML=!ks.length?'<p class="empty">Nenhuma colagem no período.</p>':
+    ks.map(k=>`<h3 class="sub">${k===h?'Hoje · ':''}${esc(new Date(k+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'}))}</h3>${tabDia(dias[k])}`).join('')+
+    (pr.length?`<h3 class="sub">Por colador no período</h3><div class="scroll"><table class="rt"><thead><tr><th>Colador</th><th>Pedidos colados</th><th>Metros</th></tr></thead><tbody>${pr.map(g=>`<tr><td>${esc(g.n)}</td><td class="n">${g.q}</td><td class="n">${fmtN(g.m)}</td></tr>`).join('')}</tbody></table></div><p class="meta">Quando mais de uma pessoa colou o mesmo pedido, os metros contam para cada uma.</p>`:'');
+  $('#colCsv').hidden=!downloads;
+}
+$('#colDe').onchange=renderColagem;$('#colAte').onchange=renderColagem;
+$('#colCsv').onclick=async()=>{
+  const rows=[['Data','Hora','Pedido','Nº','Cliente','Equipe','Colagem','Metros','Obs.'],...colagensPeriodo().map(c=>[dBRc(c.dia),new Date(c.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),'#'+c.p.numero,c.p.nota||'',c.p.cliente||'',c.por.join(', '),c.tipo,c.m?c.m.toFixed(2).replace('.',','):'',c.obs])];
+  try{await downloads.save({filename:`colagem-${$('#colDe').value}-a-${$('#colAte').value}.csv`,data:'﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n')});toast('Planilha gerada')}catch(e){toast('Download cancelado')}
 };
