@@ -105,8 +105,18 @@ function renderRota(){
     <div class="ract"><button class="btn" id="irCad">Cadastros: veículos, motoristas e rotas →</button></div>`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='rfiltro'){rFiltro=e.target.value;renderRota()}});
+// quem só vê os próprios pedidos numera as entregas pela rota inteira (lida no servidor, sem dados dos outros clientes)
+const rotaCompleta={};
+function baseNumeracao(nome,data){
+  if(!soProprios()||!window.sbAuth?.rotaParadas)return todosPedidos;
+  const k=nome+'|'+data,c=rotaCompleta[k];
+  if(!c||Date.now()-c.t>20000){rotaCompleta[k]={t:Date.now(),ls:c?.ls||null};
+    sbAuth.rotaParadas(nome,data).then(r=>{rotaCompleta[k]={t:Date.now(),ls:r.map(x=>({...x,saida:x.saida}))};if(rSel&&rSel.nome===nome&&rSel.data===data)renderRota()}).catch(()=>{})}
+  const ls=rotaCompleta[k].ls;if(!ls)return todosPedidos;
+  const meus=new Map(todosPedidos.map(p=>[p.id,p]));return ls.map(x=>meus.get(x.id)||x);
+}
 function renderRotaDet(){
-  const {nome,data}=rSel,sd=rSel.saida||1,ls=paradasSel(),ab=ls.filter(p=>p.status!=='entregue'),full=paradasSel(todosPedidos),nf=numParadas(full),nums=ls.map(p=>nf[full.findIndex(q=>q.id===p.id)]);
+  const {nome,data}=rSel,sd=rSel.saida||1,ls=paradasSel(),ab=ls.filter(p=>p.status!=='entregue'),full=paradasSel(baseNumeracao(nome,data)),nf=numParadas(full),nums=ls.map(p=>nf[full.findIndex(q=>q.id===p.id)]);
   const sds=saidasDe(nome,data);queueMicrotask(fillMvSd);
   if(!ls.length&&!(sd>1&&sds.includes(sd))){if(sd>1){rSel={nome,data,saida:1};return renderRotaDet()}rSel=null;return renderRota()}
   const lj=ls.length?lojaDaRota(ls):(infoRota(nome,data,sd).lojaSaida||lojaAuto(paradasRota(nome,data,todosPedidos))),o=saidaLoja(lj);
@@ -152,7 +162,7 @@ function renderRotaDet(){
     </div>
     <ol class="stops">${o?`<li class="start"><div class="row" style="align-items:center"><b>Saída — loja</b>${eu.perms?`<b>${esc(lojaNome(lj))}</b>`:`<select id="rsaida" aria-label="Loja de saída">${LOJAS.map(l=>`<option value="${l}" ${l===lj?'selected':''}>${esc(lojaNome(l))}</option>`).join('')}</select>${infoRota(nome,data,sd).lojaSaida?'':'<span class="num">(automática)</span>'}`}</div><div class="meta">${esc(o)}</div></li>`:''}${ls.map((p,i)=>{const wa=waOf(p.telefone),gp=usaGps(p);return `<li class="${p.status==='entregue'?'done':''} ord"><button class="ordn" data-ord="${i}" title="Arraste para mudar a ordem (solte sobre outro número para o mesmo endereço)" aria-label="Entrega ${nums[i]} — mudar ordem">${nums[i]}</button>
       <div style="--c:${stOf(p.status).c}">${stepper(p)}</div>${p.fotoId?`<span class="thumbw" data-z="${esc(p.fotoId)}"><img class="thumb" src="${imgOf(p.fotoId)}" alt="Cópia do pedido" loading="lazy"></span>`:''}
-      <div class="row"><span class="cli" style="font-size:17px">${esc(p.cliente)}</span><span class="num">#${p.numero}${p.nota?' · Nº '+esc(p.nota):''}</span></div>
+      <div class="cset-num nbig"><small>#${p.numero} ·</small> ${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</div><div class="cli c0cli">${esc(p.cliente)}</div>
       ${seloParcial(p)}${seloRet(p)}${seloDup(p)}${seloRedesp(p)}${ligados(p)}${entregaAntesEnvio(p)?`<div class="meta warn">⚠ Entrega anterior ao envio do pedido (${esc(dBRc(dataEnvio(p)))}).</div>`:''}
       <div class="meta">${gp?(coordsDe(p.localGps)||p.localGps?`GPS: ${esc(endOf(p))}`:'<span class="warn">GPS/Mapa sem localização</span>'):esc(endEntrega(p)||'Sem endereço')} · ${esc(p.cidade)} · <span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span></div>
       ${!eu.perms&&p.telhas?`<div class="meta" style="white-space:pre-wrap"><b>Telhas:</b> ${esc(p.telhas)}</div>`:''}
