@@ -34,7 +34,7 @@ jobs:
       - name: Versão (o app recarrega sozinho quando ela muda)
         run: |
           marcar() { v=$(git -C "$1" rev-parse --short HEAD); echo "$v" > "$2/versao.txt"
-            sed -i -E "s#src=\"(config\.js|js/[^\"]+)\"#src=\"\1?v=$v\"#g; s#<script src=\"config\.js#<script>window.BRAD_VER='$v'</script>\n<script src=\"config.js#" "$2/index.html"; }
+            sed -i -E "s#src=\"(config\.js|js/[^\"]+)\"#src=\"\1?v=$v\"#g; s#href=\"(css/[^\"]+|manifest\.webmanifest)\"#href=\"\1?v=$v\"#g; s#<script src=\"config\.js#<script>window.BRAD_VER='$v'</script>\n<script src=\"config.js#" "$2/index.html"; }
           marcar oficial site
           if [ -d site/teste ]; then marcar teste site/teste; fi
       - uses: actions/configure-pages@v5

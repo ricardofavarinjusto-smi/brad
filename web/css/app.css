@@ -385,3 +385,4 @@ body.seminc #phint{display:none!important}
 .rlist .rcard .cli{font-size:15px}
 .rlist .rcard .meta{font-size:12.5px;margin:1px 0;line-height:1.35}
 .rlist .rcard .pbar{height:4px;margin-top:5px}
+@media (max-width:700px){.rlist{grid-template-columns:1fr}}
