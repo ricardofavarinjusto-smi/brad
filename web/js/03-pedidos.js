@@ -77,10 +77,11 @@ function ligados(p){
     for(const q of cand)if(q.id!==p.id&&q.status!=='cancelado'&&new RegExp('pedido\\s*(?:n[º°o.]*\\s*)?'+nt.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(q.obs||'')&&!out.some(o=>o.q===q))out.push({q,t:'Tem complemento'})}
   return out.length?`<div class="meta lig">${out.map(({q,t})=>`${t} <button type="button" class="linkb" data-ped="${q.id}">Nº ${esc(q.nota||'')} · #${q.numero}</button> — <span class="st" style="--c:${stOf(q.status).c}">${stOf(q.status).n}</span>`).join('<br>')}</div>`:'';
 }
+const c0side=(p,m)=>p.fotoId||(m&&p.valor)?`<div class="c0side">${p.fotoId?(emSetor()?fotoSetorHtml(p):`<span class="thumbw" data-z="${esc(p.fotoId)}"><img class="thumb" src="${imgOf(p.fotoId)}" alt="Foto do pedido" loading="lazy"></span>`):''}${m&&p.valor?`<b class="c0val">${money(p.valor)}</b>`:''}</div>`:'';
 function card(p,modo){
   const s=stOf(p.status),wa=waOf(p.telefone),lst=modo==='lista',m=modo==='master'||lst;
   const corpo=card0(p,modo,s,wa,lst,m);
-  return lst?`<article class="card cmc" style="--c:${s.c}"><div class="cmain">${corpo}</div>${cmHtml(p)}</article>`:`<article class="card" style="--c:${s.c}">${corpo}</article>`;
+  return lst?`<article class="card cmc" style="--c:${s.c}"><div class="cmain">${corpo}</div>${c0side(p,m).replace('class="c0side"','class="c0side c0col"')}${cmHtml(p)}</article>`:`<article class="card" style="--c:${s.c}">${corpo}</article>`;
 }
 function cardSetor(p,btn){
   const s=stOf(p.status);
@@ -98,7 +99,7 @@ function cardSetor(p,btn){
 function card0(p,modo,s,wa,lst,m){
   return `
     ${stepper(p)}
-    ${p.fotoId||(m&&p.valor)?`<div class="c0side">${p.fotoId?(emSetor()?fotoSetorHtml(p):`<span class="thumbw" data-z="${esc(p.fotoId)}"><img class="thumb" src="${imgOf(p.fotoId)}" alt="Foto do pedido" loading="lazy"></span>`):''}${m&&p.valor?`<b class="c0val">${money(p.valor)}</b>`:''}</div>`:''}
+    ${lst?'':c0side(p,m)}
     <div class="cset-num nbig"><small>#${p.numero} ·</small> ${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</div>
     <div class="cli c0cli">${esc(p.cliente)}</div>
     <div class="row"><span class="st">${s.n}</span>${p.rota?`<span class="st" style="--c:var(--amber)">Rota ${esc(p.rota)}</span>`:(m?'<span class="warn">Sem rota</span>':'')}</div>
