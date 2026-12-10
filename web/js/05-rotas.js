@@ -78,6 +78,7 @@ function renderRota(){
   if((rTab==='clientes'||rTab==='padrao')&&eu.perms)rTab='rotas';
   if(rTab==='clientes')return renderClientes();
   if(rTab==='padrao')return renderPadrao();
+  if(rTab==='mapa')return renderMapaGeral();
   if(rStat&&rStat!=='rotas'&&!rSel)return renderStat(ls);
   if(rSel)return renderRotaDet();
   const cadAberto=abrirCad;abrirCad=false;
@@ -652,3 +653,36 @@ $('#vrota').onclick=()=>setView(document.body.dataset.v==='rota'?'lista':'rota')
       tip.style.top=(abaixo?r.bottom+6:r.top-tip.offsetHeight-6)+'px'},1000)});
   addEventListener('scroll',fechar,true);document.addEventListener('click',fechar,true);
 })();
+
+// ---------- MAPA GERAL: todos os pedidos não entregues ----------
+let mgMapa=null,mgMarc=[],mgSig='';
+const CORES_ROTA=['#2563eb','#dc2626','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#65a30d','#4f46e5','#b45309','#0d9488','#e11d48'];
+function carregarMapboxGL(){
+  if(window.mapboxgl)return Promise.resolve();
+  return new Promise((ok,erro)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css';document.head.appendChild(l);
+    const s=document.createElement('script');s.src='https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js';s.onload=ok;s.onerror=()=>erro(new Error('não carregou o mapa'));document.head.appendChild(s)});
+}
+function pontoGeral(p){const c=coordsDe(p.localGps);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,aprox:false}}
+  const g=typeof mbQ==='function'&&mbGeo[mbQ(p)];if(g)return{...g,aprox:false};return pontoDe(p)}
+async function renderMapaGeral(){
+  const ls=pedidos.filter(p=>!['entregue','cancelado'].includes(p.status));
+  const rotas=[...new Set(ls.map(p=>p.rota||'(sem rota)'))].sort(ordAlfa),cor=r=>r==='(sem rota)'?'#6b7280':CORES_ROTA[rotas.filter(x=>x!=='(sem rota)').indexOf(r)%CORES_ROTA.length];
+  const com=ls.map(p=>({p,pt:pontoGeral(p)})).filter(x=>x.pt),sem=ls.length-com.length,aprox=com.filter(x=>x.pt.aprox).length;
+  const sig=JSON.stringify(com.map(x=>[x.p.id,x.p.rota,x.p.status,x.pt.lat,x.pt.lng]));if(mgMapa&&$('#mgeral')&&sig===mgSig)return;mgSig=sig;
+  $('#rbody').innerHTML=`<section class="rg"><h2>Mapa geral<small>${ls.length} pedido(s) não entregue(s)</small></h2>
+    <div class="mgleg">${rotas.map(r=>`<span><i style="background:${cor(r)}"></i>${esc(r)} (${ls.filter(p=>(p.rota||'(sem rota)')===r).length})</span>`).join('')}</div>
+    <div id="mgeral" style="height:70vh;border-radius:14px;overflow:hidden;margin-top:8px;background:var(--line)"></div>
+    <p class="meta">Toque num ponto para ver o pedido.${aprox?` ${aprox} pedido(s) sem GPS aparecem no centro aproximado da cidade.`:''}${sem?` <span class="warn">${sem} pedido(s) sem endereço/cidade não aparecem.</span>`:''}</p></section>`;
+  try{await carregarMapboxGL();mapboxgl.accessToken=await sbAuth.tokenMapbox()}catch(e){$('#mgeral').innerHTML='<p class="empty">Não foi possível carregar o mapa.</p>';return}
+  if(rTab!=='mapa'||!$('#mgeral'))return;
+  if(mgMapa){try{mgMapa.remove()}catch(e){}}
+  mgMapa=new mapboxgl.Map({container:'mgeral',style:'mapbox://styles/mapbox/streets-v12',center:[-54.3,-25.35],zoom:8.3});
+  mgMapa.addControl(new mapboxgl.NavigationControl());mgMarc=[];
+  const b=new mapboxgl.LngLatBounds();
+  for(const {p,pt} of com){
+    const el=document.createElement('div');el.className='mgpin'+(pt.aprox?' aprox':'');el.style.background=cor(p.rota||'(sem rota)');
+    const pop=new mapboxgl.Popup({offset:12}).setHTML(`<b>${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</b> · ${esc(p.cliente||'')}<br>${esc(p.rota||'Sem rota')}${p.data?' · '+esc(dBRc(p.data)):''}<br><span style="color:#666">${esc(stOf(p.status).n)}${pt.aprox?' · local aproximado':''}</span>`);
+    mgMarc.push(new mapboxgl.Marker({element:el}).setLngLat([pt.lng,pt.lat]).setPopup(pop).addTo(mgMapa));b.extend([pt.lng,pt.lat]);
+  }
+  if(com.length)mgMapa.fitBounds(b,{padding:40,maxZoom:13,duration:0});
+}

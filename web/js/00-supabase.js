@@ -162,6 +162,7 @@
     const { data } = await sb.from('docs').select('data').eq('col', 'config').eq('id', 'mapbox').maybeSingle();
     mbToken = data?.data?.token || ''; if (!mbToken) throw new Error('Mapa sem token configurado'); return mbToken;
   }
+  if (window.sbAuth) window.sbAuth.tokenMapbox = tokenMapbox;
   const tk = () => 'access_token=' + encodeURIComponent(mbToken);
   async function mbJson(url) { const r = await fetch(url); if (!r.ok) throw new Error('Mapbox ' + r.status); return r.json(); }
   const mcp = {
