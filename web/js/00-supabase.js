@@ -179,6 +179,11 @@
       }
       if (tool === 'static_map_image_tool') {
         const { center: ce, zoom, size, highDensity } = inp;
+        // dentro da região: desenha com o mapa próprio (OpenStreetMap), sem gastar a cota do Mapbox
+        if (window.mapaLocal && mapaLocal.dentro(ce.longitude, ce.latitude)) {
+          try { const b = await mapaLocal.imagem(ce.longitude, ce.latitude, zoom, size.width, size.height, highDensity);
+            if (b) return { content: [{ type: 'image', data: await b64(b), mimeType: 'image/png' }] }; } catch (e) { console.warn('mapa local', e); }
+        }
         const base = `${MB}/styles/v1/mapbox/streets-v12/static/${ce.longitude},${ce.latitude},${zoom}/${size.width}x${size.height}${highDensity ? '@2x' : ''}?attribution=false&logo=false`;
         // guarda as imagens no aparelho: o mesmo mapa não é baixado de novo do Mapbox (economiza a cota gratuita)
         let cache = null; try { cache = await caches.open('brad-mapas-v1'); } catch (e) {}

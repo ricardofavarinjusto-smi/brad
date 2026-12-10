@@ -662,11 +662,7 @@ $('#vrota').onclick=()=>setView(document.body.dataset.v==='rota'?'lista':'rota')
 // ---------- MAPA GERAL: todos os pedidos não entregues ----------
 let mgMapa=null,mgMarc=[],mgSig='',mgF={ab:true,ent:false,de:'',ate:''};
 const CORES_ROTA=['#2563eb','#dc2626','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#65a30d','#4f46e5','#b45309','#0d9488','#e11d48'];
-function carregarMapboxGL(){
-  if(window.mapboxgl)return Promise.resolve();
-  return new Promise((ok,erro)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css';document.head.appendChild(l);
-    const s=document.createElement('script');s.src='https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js';s.onload=ok;s.onerror=()=>erro(new Error('não carregou o mapa'));document.head.appendChild(s)});
-}
+function carregarMapboxGL(){return Promise.resolve()}
 // redespacho: o ponto do mapa geral é sempre a entrega da 2ª etapa (endereço/GPS final do cliente)
 const p2Geral=p=>{const r=p.redesp;if(!r||typeof r!=='object')return p;
   return {...p,localGps:r.gpsFinal||(r.final?'':p.localGps),endereco:r.final||p.endereco,cidade:r.cidadeFinal||p.cidade,endManual:true,redesp:null}};
@@ -690,16 +686,16 @@ async function renderMapaGeral(){
     <div class="mgleg">${rotas.map(r=>`<span><i style="background:${cor(r)}"></i>${esc(r)} (${ls.filter(p=>(p.rota||'(sem rota)')===r).length})</span>`).join('')}</div>
     <div id="mgeral" style="height:70vh;border-radius:14px;overflow:hidden;margin-top:8px;background:var(--line)"></div>
     <p class="meta">Toque num ponto para ver o pedido.${aprox?` ${aprox} pedido(s) sem GPS aparecem no centro aproximado da cidade.`:''}${sem?` <span class="warn">${sem} pedido(s) sem endereço/cidade não aparecem.</span>`:''}</p></section>`;
-  try{await carregarMapboxGL();mapboxgl.accessToken=await sbAuth.tokenMapbox()}catch(e){$('#mgeral').innerHTML='<p class="empty">Não foi possível carregar o mapa.</p>';return}
+  let estilo;try{estilo=await mapaLocal.carregar()}catch(e){$('#mgeral').innerHTML='<p class="empty">Não foi possível carregar o mapa.</p>';return}
   if(rTab!=='mapa'||!$('#mgeral'))return;
   if(mgMapa){try{mgMapa.remove()}catch(e){}}
-  mgMapa=new mapboxgl.Map({container:'mgeral',style:'mapbox://styles/mapbox/streets-v12',center:[-54.3,-25.35],zoom:8.3});
-  mgMapa.addControl(new mapboxgl.NavigationControl());mgMarc=[];
-  const b=new mapboxgl.LngLatBounds();
+  mgMapa=new maplibregl.Map({container:'mgeral',style:estilo,center:[-54.3,-25.35],zoom:8.3});
+  mgMapa.addControl(new maplibregl.NavigationControl());mgMarc=[];
+  const b=new maplibregl.LngLatBounds();
   for(const {p,pt} of com){
     const el=document.createElement('div');el.className='mgpin'+(pt.aprox?' aprox':'')+(p.status==='entregue'?' ent':'');el.style.background=cor(p.rota||'(sem rota)');
-    const pop=new mapboxgl.Popup({offset:12}).setHTML(`<b>${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</b> · ${esc(p.cliente||'')}<br>${esc(p.rota||'Sem rota')}${p.data?' · '+esc(dBRc(p.data)):''}<br><span style="color:#666">${esc(stOf(p.status).n)}${pt.aprox?' · local aproximado':''}</span>`);
-    const mk=new mapboxgl.Marker({element:el}).setLngLat([pt.lng,pt.lat]).setPopup(pop).addTo(mgMapa);mk._p=p;mk._el=el;mgMarc.push(mk);b.extend([pt.lng,pt.lat]);
+    const pop=new maplibregl.Popup({offset:12}).setHTML(`<b>${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</b> · ${esc(p.cliente||'')}<br>${esc(p.rota||'Sem rota')}${p.data?' · '+esc(dBRc(p.data)):''}<br><span style="color:#666">${esc(stOf(p.status).n)}${pt.aprox?' · local aproximado':''}</span>`);
+    const mk=new maplibregl.Marker({element:el}).setLngLat([pt.lng,pt.lat]).setPopup(pop).addTo(mgMapa);mk._p=p;mk._el=el;mgMarc.push(mk);b.extend([pt.lng,pt.lat]);
   }
   mgGeocodificar(mgMapa);
   if(com.length)mgMapa.fitBounds(b,{padding:40,maxZoom:13,duration:0});
