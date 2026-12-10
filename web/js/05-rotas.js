@@ -75,7 +75,7 @@ function renderRota(){
   $('#rstats').innerHTML=[['paradas',fut.reduce((a,r)=>a+nParadas(r.ls),0),'paradas a partir de hoje'],['rotas',fut.length,'rotas programadas'],['entregues',ls.filter(p=>p.status==='entregue').length,'entregues'],['semloc',ls.filter(semLocal).length,'sem endereço/GPS']]
     .map(([k,n,l])=>`<button class="stb${k==='semloc'&&n?' alerta':''}" data-stat="${k}" aria-pressed="${rStat===k&&rTab==='rotas'}"><b>${n}</b><span>${l}</span></button>`).join('');
   for(const b of document.querySelectorAll('#rtabs [data-rt]'))b.setAttribute('aria-pressed',b.dataset.rt===rTab);
-  if((rTab==='clientes'||rTab==='padrao')&&eu.perms)rTab='rotas';
+  if((rTab==='clientes'||rTab==='padrao'||rTab==='mapa')&&eu.perms)rTab='rotas';
   if(rTab==='clientes')return renderClientes();
   if(rTab==='padrao')return renderPadrao();
   if(rTab==='mapa')return renderMapaGeral();
@@ -241,7 +241,7 @@ function csvDe(nome,ls){
   const head=['Nome','Endereço','Cidade','Estado','Telefone','Pedido','Telhas','Materiais','Observação'];
   return '﻿'+[head,...ls.map(p=>[p.cliente,endOf(p),coordsDe(p.localGps)?'':p.cidade,coordsDe(p.localGps)?'':'PR',p.telefone,'#'+p.numero+(p.nota?' / Nº '+p.nota:''),p.telhas,p.itens,p.obs])].map(r=>r.map(csvCel).join(',')).join('\r\n');
 }
-$('#rtabs').onclick=e=>{const b=e.target.closest('[data-rt]');if(b){if((b.dataset.rt==='clientes'||b.dataset.rt==='padrao')&&eu.perms)return;rTab=b.dataset.rt;rSel=null;rStat=null;renderRota()}};
+$('#rtabs').onclick=e=>{const b=e.target.closest('[data-rt]');if(b){if((b.dataset.rt==='clientes'||b.dataset.rt==='padrao'||b.dataset.rt==='mapa')&&eu.perms)return;rTab=b.dataset.rt;rSel=null;rStat=null;renderRota()}};
 $('#rstats').onclick=e=>{const b=e.target.closest('[data-stat]');if(!b)return;const k=b.dataset.stat;rTab='rotas';rSel=null;rStat=rStat===k?null:k;renderRota();$('#rbody').scrollIntoView({block:'start',behavior:'smooth'})};
 function renderStat(ls){
   const tit={paradas:'Paradas a partir de hoje',entregues:'Entregues (rotas a partir de hoje)',semloc:'Pedidos sem endereço ou GPS'}[rStat];
@@ -668,6 +668,7 @@ const p2Geral=p=>{const r=p.redesp;if(!r||typeof r!=='object')return p;
 function pontoGeral(p){p=p2Geral(p);const c=coordsDe(p.localGps);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,aprox:false}}
   const g=typeof mbQ==='function'&&mbGeo[mbQ(p)];if(g)return{...g,aprox:false};return pontoDe(p)}
 async function renderMapaGeral(){
+  if(eu.perms){rTab='rotas';return renderRota()}
   const dRef=p=>p.status==='entregue'?dataEntrega(p):p.data||'';
   const ls=pedidos.filter(p=>p.status!=='cancelado'&&(p.status==='entregue'?mgF.ent:mgF.ab)&&(!mgF.de||dRef(p)>=mgF.de)&&(!mgF.ate||dRef(p)<=mgF.ate));
   const rotas=[...new Set(ls.map(p=>p.rota||'(sem rota)'))].sort(ordAlfa),cor=r=>r==='(sem rota)'?'#6b7280':CORES_ROTA[rotas.filter(x=>x!=='(sem rota)').indexOf(r)%CORES_ROTA.length];
