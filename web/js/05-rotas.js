@@ -662,7 +662,10 @@ function carregarMapboxGL(){
   return new Promise((ok,erro)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css';document.head.appendChild(l);
     const s=document.createElement('script');s.src='https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js';s.onload=ok;s.onerror=()=>erro(new Error('não carregou o mapa'));document.head.appendChild(s)});
 }
-function pontoGeral(p){const c=coordsDe(p.localGps);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,aprox:false}}
+// redespacho: o ponto do mapa geral é sempre a entrega da 2ª etapa (endereço/GPS final do cliente)
+const p2Geral=p=>{const r=p.redesp;if(!r||typeof r!=='object')return p;
+  return {...p,localGps:r.gpsFinal||(r.final?'':p.localGps),endereco:r.final||p.endereco,cidade:r.cidadeFinal||p.cidade,endManual:true,redesp:null}};
+function pontoGeral(p){p=p2Geral(p);const c=coordsDe(p.localGps);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,aprox:false}}
   const g=typeof mbQ==='function'&&mbGeo[mbQ(p)];if(g)return{...g,aprox:false};return pontoDe(p)}
 async function renderMapaGeral(){
   const dRef=p=>p.status==='entregue'?dataEntrega(p):p.data||'';
@@ -700,8 +703,8 @@ document.addEventListener('click',e=>{if(e.target.dataset?.mgf==='limpa'){mgF.de
 // pedidos sem GPS: procura o endereço no mapa (o mesmo endereço usado no mapa da rota) e move o ponto para o lugar certo
 async function mgGeocodificar(m){
   if(typeof mbx==='undefined'||!mbx)return;
-  const fila=mgMarc.filter(k=>k._el.classList.contains('aprox')&&mbQ(k._p));let i=0,mudou=false;
-  const um=async()=>{while(i<fila.length&&mgMapa===m){const k=fila[i++],p=k._p,c=CIDADE_XY[cidEnt(p)||p.cidade];
+  const fila=mgMarc.filter(k=>k._el.classList.contains('aprox')&&mbQ(p2Geral(k._p)));let i=0,mudou=false;
+  const um=async()=>{while(i<fila.length&&mgMapa===m){const k=fila[i++],p=p2Geral(k._p),c=CIDADE_XY[cidEnt(p)||p.cidade];
     try{const pt=await mbGeocode(mbQ(p),c?{lat:c[0],lng:c[1]}:null);if(pt&&mgMapa===m){k.setLngLat([pt.lng,pt.lat]);k._el.classList.remove('aprox');mudou=true}}catch(e){}}};
   await Promise.all([um(),um(),um(),um()]);
   if(mudou){try{mbSalvaGeo()}catch(e){}}
