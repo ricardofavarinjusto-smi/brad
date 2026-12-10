@@ -628,3 +628,17 @@ f.cliente.addEventListener('change',()=>{if(codCli(f.cliente.value).cod&&padraoD
   if(n)toast('Endereço do cliente salvo preenchido');
 });
 $('#vrota').onclick=()=>setView(document.body.dataset.v==='rota'?'lista':'rota');
+// lista de clientes ao parar o mouse 1 segundo sobre o quadro da rota
+(()=>{let t=null,tip=null,cur=null;
+  const fechar=()=>{clearTimeout(t);t=null;cur=null;if(tip)tip.hidden=true};
+  document.addEventListener('mouseover',e=>{
+    const c=e.target.closest?.('.rlist .rcard');if(c===cur)return;fechar();if(!c||!matchMedia('(hover:hover)').matches)return;cur=c;
+    t=setTimeout(()=>{const [n,d,s]=c.dataset.open.split('|'),ls=paradasRota(n,d,todosPedidos,s);if(!ls.length)return;
+      if(!tip){tip=document.createElement('div');tip.className='rtip';document.body.appendChild(tip)}
+      tip.innerHTML=`<b>${esc(n)}${esc(rotSaida(n,d,s))}</b><ol>${ls.map(p=>`<li class="${p.status==='entregue'?'ok':''}"><span class="num">${p.nota?esc(p.nota):'#'+p.numero}</span> ${esc(p.cliente||'')}</li>`).join('')}</ol>`;
+      tip.hidden=false;const r=c.getBoundingClientRect(),w=Math.min(360,innerWidth-16);tip.style.width=w+'px';
+      tip.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+      const abaixo=innerHeight-r.bottom>tip.offsetHeight+8||r.top<tip.offsetHeight+8;
+      tip.style.top=(abaixo?r.bottom+6:r.top-tip.offsetHeight-6)+'px'},1000)});
+  addEventListener('scroll',fechar,true);document.addEventListener('click',fechar,true);
+})();

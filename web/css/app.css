@@ -388,3 +388,7 @@ body.seminc #phint{display:none!important}
 @media (max-width:700px){.rlist{grid-template-columns:1fr}}
 .rlist .rdia{grid-column:1/-1;margin:10px 0 0;font-size:14px;text-transform:capitalize;color:var(--muted,#667)}
 .rlist .rdia:first-child{margin-top:0}
+.rtip{position:fixed;z-index:60;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 12px;font-size:13px;max-height:60vh;overflow:auto;pointer-events:none}
+.rtip ol{margin:6px 0 0;padding-left:22px;display:grid;gap:3px}
+.rtip li.ok{color:var(--muted,#888);text-decoration:line-through}
+.rtip .num{font-weight:700}
