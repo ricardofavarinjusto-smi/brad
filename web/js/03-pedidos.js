@@ -81,7 +81,7 @@ const c0side=(p,m)=>p.fotoId||(m&&p.valor)?`<div class="c0side">${p.fotoId?(emSe
 function card(p,modo){
   const s=stOf(p.status),wa=waOf(p.telefone),lst=modo==='lista',m=modo==='master'||lst;
   const corpo=card0(p,modo,s,wa,lst,m);
-  return lst?`<article class="card cmc" style="--c:${s.c}"><div class="cmain">${corpo}</div>${c0side(p,m).replace('class="c0side"','class="c0side c0col"')}${cmHtml(p)}</article>`:`<article class="card" style="--c:${s.c}">${corpo}</article>`;
+  return lst?`<article class="card cmc" style="--c:${s.c}"><div class="cmain">${corpo}</div>${cmHtml(p)}</article>`:`<article class="card" style="--c:${s.c}">${corpo}</article>`;
 }
 function cardSetor(p,btn){
   const s=stOf(p.status);
@@ -99,7 +99,7 @@ function cardSetor(p,btn){
 function card0(p,modo,s,wa,lst,m){
   return `
     ${stepper(p)}
-    ${lst?'':c0side(p,m)}
+    ${c0side(p,m)}
     <div class="cset-num nbig"><small>#${p.numero} ·</small> ${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</div>
     <div class="cli c0cli">${esc(p.cliente)}</div>
     <div class="row"><span class="st">${s.n}</span>${p.rota?`<span class="st" style="--c:var(--amber)">Rota ${esc(p.rota)}</span>`:(m?'<span class="warn">Sem rota</span>':'')}</div>
