@@ -77,7 +77,9 @@ function renderEntregas(){
   if(!lista.some(r=>chave(r)===entAberta))entAberta=lista.length?chave(lista[0]):null;
   const cardRota=r=>{
     const k=chave(r),ab=k===entAberta,inf=infoRota(r.nome,r.data,r.saida);
-    const ls=paradasRota(r.nome,r.data,undefined,r.saida),nums=numParadas(ls);
+    // o entregador só recebe os pedidos que já estão "Na rota" (e os já entregues, para acompanhar); a numeração é a da rota inteira
+    const lsT=paradasRota(r.nome,r.data,undefined,r.saida),numT=numParadas(lsT),ok=p=>p.status==='rota'||p.status==='entregue';
+    const ls=lsT.filter(ok),nums=lsT.map((p,i)=>ok(p)?numT[i]:null).filter(x=>x!==null);
     const ent=ls.filter(p=>p.status==='entregue').length,falta=ls.length-ent,pct=ls.length?Math.round(paradasFeitas(ls)/nParadas(ls)*100):0;
     const cab=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:22px">${esc(r.nome)}${esc(rotSaida(r.nome,r.data,r.saida))}</h2>${meu(r)?'<span class="st" style="--c:#16a34a">Sua rota</span>':''}</div>
       <div class="meta">${r.data===hoje()?'Hoje':esc(dBRc(r.data))} · ${inf.veiculo?'Veículo '+esc(placa(inf.veiculo)):'<span class="warn">Sem veículo</span>'} · ${inf.motorista?esc(inf.motorista):'<span class="warn">Sem motorista</span>'}</div>
