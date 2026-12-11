@@ -56,13 +56,16 @@ function marcaCopia(c){
 async function ampliar(src,semMarca,tent=0){
   const zi=$('#zimg');zi.removeAttribute('src');zi.alt='Carregando…';$('#zoom').showModal();
   try{
-    const img=new Image();img.src=src;await img.decode();
+    const img=new Image();await new Promise((ok,erro)=>{img.onload=ok;img.onerror=()=>erro(new Error('imagem'));img.src=src});
     const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
     const g=c.getContext('2d');g.drawImage(img,0,0);
     if(!semMarca)marcaCopia(c);
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+    if(!blob)throw new Error('canvas');
     if(zUrl)URL.revokeObjectURL(zUrl);zUrl=URL.createObjectURL(blob);zi.src=zUrl;zi.alt='Foto do pedido (cópia)';
-  }catch(e){if(tent<2&&!String(src).startsWith('data:')){zi.alt='Carregando…';await new Promise(r=>setTimeout(r,1200));return ampliar(src,semMarca,tent+1)}zi.alt='Não foi possível abrir a foto. Feche e abra o app de novo.'}
+  }catch(e){console.warn('ampliar',src,e);if(tent<2&&!String(src).startsWith('data:')){zi.alt='Carregando…';await new Promise(r=>setTimeout(r,1200));return ampliar(src,semMarca,tent+1)}// último recurso: mostra a imagem original, com a marca "CÓPIA" por cima (sem desenhar em canvas)
+    zi.onerror=()=>{zi.onerror=null;zi.alt='Não foi possível abrir a foto. Feche e abra o app de novo.'};$('#zoom').classList.toggle('zmarca',!semMarca);zi.src=src;zi.alt='Foto do pedido (cópia)';return}
+  $('#zoom').classList.remove('zmarca');
 }
 $('#fimg').onclick=()=>ampliar($('#fimg').src);
 $('#zclose').onclick=()=>$('#zoom').close();
