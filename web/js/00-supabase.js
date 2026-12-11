@@ -164,6 +164,20 @@
   }
   if (window.sbAuth) window.sbAuth.tokenMapbox = tokenMapbox;
   const tk = () => 'access_token=' + encodeURIComponent(mbToken);
+  // busca de endereço gratuita (Nominatim/OpenStreetMap): no máximo 1 por segundo, como pede o serviço
+  let nomFila = Promise.resolve();
+  function nominatim(inp) {
+    const job = nomFila.then(async () => {
+      const p = new URLSearchParams({ q: inp.q, format: 'jsonv2', countrycodes: 'br', limit: '1', 'accept-language': 'pt' });
+      if (inp.proximity) { const { longitude: x, latitude: y } = inp.proximity; p.set('viewbox', `${x - 0.6},${y + 0.6},${x + 0.6},${y - 0.6}`); }
+      const r = await fetch('https://nominatim.openstreetmap.org/search?' + p); if (!r.ok) throw new Error('Nominatim ' + r.status);
+      const l = await r.json();
+      await new Promise(ok => setTimeout(ok, 1100));
+      return { features: l.map(x => ({ geometry: { type: 'Point', coordinates: [+x.lon, +x.lat] }, properties: { name: x.display_name } })) };
+    });
+    nomFila = job.catch(() => {});
+    return job;
+  }
   async function mbJson(url) { const r = await fetch(url); if (!r.ok) throw new Error('Mapbox ' + r.status); return r.json(); }
   const mcp = {
     async callTool(_servidor, tool, inp) {
@@ -171,10 +185,15 @@
       if (tool === 'search_and_geocode_tool') {
         const p = new URLSearchParams({ q: inp.q, country: (inp.country || ['BR']).join(',').toLowerCase(), language: inp.language || 'pt', limit: '5' });
         if (inp.proximity) p.set('proximity', inp.proximity.longitude + ',' + inp.proximity.latitude);
-        return { structuredContent: await mbJson(`${MB}/search/geocode/v6/forward?${p}&${tk()}`), content: [] };
+        try { return { structuredContent: await mbJson(`${MB}/search/geocode/v6/forward?${p}&${tk()}`), content: [] }; }
+        catch (e) { return { structuredContent: await nominatim(inp), content: [] }; } // sem Mapbox: busca gratuita do OpenStreetMap
       }
       if (tool === 'directions_tool') {
         const c = inp.coordinates.map(x => x.longitude + ',' + x.latitude).join(';');
+        // trajeto pelas ruas pelo serviço gratuito OSRM (OpenStreetMap); se falhar, tenta o Mapbox
+        try { const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${c}?overview=full&geometries=geojson`); if (!r.ok) throw new Error('OSRM ' + r.status);
+          const j = await r.json(); if (j.code !== 'Ok' || !j.routes?.length) throw new Error('OSRM ' + j.code); return { structuredContent: j, content: [] }; }
+        catch (e) { console.warn('rota OSRM', e); }
         return { structuredContent: await mbJson(`${MB}/directions/v5/mapbox/driving/${c}?geometries=geojson&overview=full&${tk()}`), content: [] };
       }
       if (tool === 'static_map_image_tool') {
