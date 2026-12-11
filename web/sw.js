@@ -19,14 +19,18 @@ self.addEventListener('fetch', e => {
     const cache = await caches.open(CACHE);
     const chave = new Request(self.location.origin + '/_midia/' + encodeURIComponent(id));
     const guardado = await cache.match(chave);
-    if (guardado) return guardado;
+    if (guardado) return guardado.type === 'basic' || guardado.type === 'default' ? guardado : new Response(await guardado.blob(), { headers: { 'content-type': guardado.headers.get('content-type') || 'image/jpeg' } });
     await pedirToken();
     if (!cfg.token) return new Response('sem login', { status: 401 });
     const buscar = () => fetch(`${cfg.url}/storage/v1/object/authenticated/midias/${encodeURIComponent(id)}`,
       { headers: { Authorization: 'Bearer ' + cfg.token, apikey: cfg.key } });
     let r = await buscar();
     if (!r.ok && r.status < 500) { cfg.token = ''; await pedirToken(); if (cfg.token) r = await buscar(); }
-    if (r.ok) { try { await cache.put(chave, r.clone()); } catch (_) {} }
-    return r;
+    if (!r.ok) return r;
+    // resposta "da própria página" (não de outro site): assim a foto pode ser desenhada com a marca d'água
+    const tipo = r.headers.get('content-type') || 'application/octet-stream';
+    const local = new Response(await r.blob(), { status: 200, headers: { 'content-type': tipo } });
+    try { await cache.put(chave, local.clone()); } catch (_) {}
+    return local;
   })());
 });

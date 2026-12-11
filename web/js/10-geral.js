@@ -64,7 +64,7 @@ async function ampliar(src,semMarca,tent=0){
     if(!blob)throw new Error('canvas');
     if(zUrl)URL.revokeObjectURL(zUrl);zUrl=URL.createObjectURL(blob);zi.src=zUrl;zi.alt='Foto do pedido (cópia)';
   }catch(e){console.warn('ampliar',src,e);if(tent<2&&!String(src).startsWith('data:')){zi.alt='Carregando…';await new Promise(r=>setTimeout(r,1200));return ampliar(src,semMarca,tent+1)}// último recurso: mostra a imagem original, com a marca "CÓPIA" por cima (sem desenhar em canvas)
-    zi.onerror=()=>{zi.onerror=null;zi.alt='Não foi possível abrir a foto. Feche e abra o app de novo.'};$('#zoom').classList.toggle('zmarca',!semMarca);zi.src=src;zi.alt='Foto do pedido (cópia)';return}
+    zi.onerror=()=>{zi.onerror=null;zi.alt='Não foi possível abrir a foto. Feche e abra o app de novo.'};$('#zoom').classList.toggle('zmarca',!semMarca);$('#zoom').dataset.quem=String(eu.nome||eu.login||'').trim().toUpperCase();zi.src=src;zi.alt='Foto do pedido (cópia)';return}
   $('#zoom').classList.remove('zmarca');
 }
 $('#fimg').onclick=()=>ampliar($('#fimg').src);
