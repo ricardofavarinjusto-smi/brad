@@ -70,6 +70,8 @@
   <section id="cadastro"><div id="cadBody"></div></section>
   <section id="processos"><div id="procBody"></div></section>
   <section id="relatorio">
+    <div class="chips relabas" id="relAbas"><button type="button" class="chip" data-relab="ent" aria-pressed="true">🚚 Entregas</button><button type="button" class="chip" data-relab="tel" aria-pressed="false">📐 Telhas programadas</button><button type="button" class="chip" data-relab="col" aria-pressed="false">🧩 Colagem executada</button></div>
+    <div data-relsec="ent">
     <div class="box">
       <h2>Relatório de entregas</h2>
       <div class="tabs" id="relPres" style="flex-wrap:wrap;padding:0"><button data-pr="hoje">Hoje</button><button data-pr="semana">Esta semana</button><button data-pr="mes">Este mês</button><button data-pr="mesant">Mês passado</button><button data-pr="30">Últimos 30 dias</button></div>
@@ -79,7 +81,9 @@
     <div class="tiles" id="relTiles"></div>
     <div id="relBody"></div>
     <div class="ract"><button class="btn" id="relCsv" hidden>Baixar planilha do período</button></div>
-    <div class="box" style="margin-top:18px">
+    </div>
+    <div data-relsec="tel" hidden>
+    <div class="box">
       <h2>Telhas por dia de entrega</h2>
       <p class="meta" style="margin:0" id="telDesc"></p>
       <div class="g2"><label>De<input type="date" id="telDe"></label><label>Até<input type="date" id="telAte"></label></div>
@@ -89,13 +93,16 @@
     </div>
     <div id="telBody"></div>
     <div class="ract"><button class="btn" id="telCsv" hidden>Baixar planilha de telhas</button></div>
-    <div class="box" style="margin-top:18px">
+    </div>
+    <div data-relsec="col" hidden>
+    <div class="box">
       <h2>Colagem executada por dia</h2>
       <p class="meta" style="margin:0">Telhas coladas em cada dia (pelo dia em que a colagem foi confirmada), por modelo, com a quantidade e os pedidos. Colagens parciais aparecem abaixo de cada dia.</p>
       <div class="g2"><label>De<input type="date" id="colDe"></label><label>Até<input type="date" id="colAte"></label></div>
     </div>
     <div id="colBody"></div>
     <div class="ract"><button class="btn" id="colCsv" hidden>Baixar planilha da colagem</button></div>
+    </div>
   </section>
   <section id="consulta">
     <form class="box" id="fcons">

@@ -153,3 +153,7 @@ $('#colCsv').onclick=async()=>{
     if(!ts.length)rows.push([dBRc(c.dia),'','','','',...base]);else for(const t of ts)rows.push([dBRc(c.dia),t.modelo,t.un==='m'?n(t.qtd):'',t.un==='pc'?String(t.qtd):'',t.un==='m2'?n(t.qtd):'',...base])}
   try{await downloads.save({filename:`colagem-${$('#colDe').value}-a-${$('#colAte').value}.csv`,data:'﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n')});toast('Planilha gerada')}catch(e){toast('Download cancelado')}
 };
+// abas do relatório: Entregas · Telhas programadas · Colagem executada (lembra a última aberta)
+$('#relAbas').onclick=e=>{const b=e.target.closest('[data-relab]');if(!b)return;const k=b.dataset.relab;try{localStorage.setItem('brad_relaba',k)}catch(_){}
+  document.querySelectorAll('#relAbas [data-relab]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('[data-relsec]').forEach(x=>x.hidden=x.dataset.relsec!==k)};
+{let k='ent';try{k=localStorage.getItem('brad_relaba')||'ent'}catch(_){}const b=document.querySelector(`#relAbas [data-relab="${k}"]`);if(b&&k!=='ent')b.click()}
