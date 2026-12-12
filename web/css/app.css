@@ -404,3 +404,7 @@ body.seminc #phint{display:none!important}
 #zoom.zmarca{position:relative}#zoom.zmarca::after{content:'CÓPIA';position:absolute;inset:0;display:grid;place-items:center;font:900 min(18vw,160px) Figtree,Arial,sans-serif;color:rgba(230,38,31,.38);-webkit-text-stroke:2px rgba(255,255,255,.5);transform:rotate(-30deg);pointer-events:none}
 #zoom.zmarca::before{content:attr(data-quem);position:absolute;inset:0;display:grid;place-items:center;padding-top:min(26vw,230px);font:900 min(6vw,52px) Figtree,Arial,sans-serif;color:rgba(230,38,31,.45);-webkit-text-stroke:1px rgba(255,255,255,.5);transform:rotate(-30deg);pointer-events:none;z-index:1}
 .relabas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+/* abas do relatório no mesmo estilo dos botões do topo */
+.relabas{background:var(--blue);padding:8px;border-radius:12px;gap:6px}
+.relabas .chip{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:8px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:600}
+.relabas .chip[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:700}
