@@ -408,3 +408,5 @@ body.seminc #phint{display:none!important}
 .relabas{background:var(--blue);padding:8px;border-radius:12px;gap:6px}
 .relabas .chip{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:8px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:600}
 .relabas .chip[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:700}
+/* abas do relatório coladas na faixa azul do topo, de ponta a ponta */
+.relabas{margin:0 calc(50% - 50vw) 14px;padding:0 calc(50vw - 50%) 14px calc(50vw - 50% + 14px);border-radius:0}
