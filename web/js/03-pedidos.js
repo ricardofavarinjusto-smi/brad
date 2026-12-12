@@ -186,6 +186,8 @@ let manterOrdem=false;
 async function salvar(p){
   if(bloqueado())return false;
   const i=todosPedidos.findIndex(x=>x.id===p.id),antes=i<0?null:todosPedidos[i];
+  // pedido marcado "Colado" direto pelo status (sem o botão Confirmar colagem): registra a colagem para o relatório
+  if(p.status==='colado'&&(!antes||antes.status!=='colado')&&!p.colagem?.t){const n=eu.nome||'Dono';p={...p,colagem:{t:new Date().toISOString(),por:[n],tipo:'total',usuario:String(n).toUpperCase(),manual:true}}}
   if(ATIVO(p)&&normNota(p.nota)){const outro=todosPedidos.find(x=>x.id!==p.id&&ATIVO(x)&&normNota(x.nota)===normNota(p.nota));
     if(outro&&(!antes||!ATIVO(antes)||normNota(antes.nota)!==normNota(p.nota)||(p.rota&&p.rota!==antes.rota))){toast(`Pedido nº ${p.nota} já está lançado em #${outro.numero}${outro.rota?' (rota '+outro.rota+')':''}. Um pedido só pode estar em uma rota — cancele a cópia que sobrou.`);return false}}
   // pedido que entra numa rota (nova ou outra saída/dia) vai para o fim da ordem de entrega
