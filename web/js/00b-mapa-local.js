@@ -3,16 +3,17 @@
 window.mapaLocal = (() => {
   const CAIXA = { o: -54.75, l: -53.70, s: -25.72, n: -24.72 };
   const dentro = (lng, lat) => lng >= CAIXA.o && lng <= CAIXA.l && lat >= CAIXA.s && lat <= CAIXA.n;
-  const js = u => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => erro(new Error('não carregou ' + u)); document.head.appendChild(s); });
+  // bibliotecas com versão fixa e conteúdo conferido (integrity): uma versão adulterada não roda
+  const js = (u, h) => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = u; s.integrity = h; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => erro(new Error('não carregou ' + u)); document.head.appendChild(s); });
   let pronto = null;
   function carregar() {
     if (!pronto) pronto = (async () => {
       if (!window.maplibregl) {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css'; document.head.appendChild(l);
-        await js('https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js');
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css'; l.integrity = 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK'; l.crossOrigin = 'anonymous'; document.head.appendChild(l);
+        await js('https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js', 'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL');
       }
-      if (!window.pmtiles) await js('https://unpkg.com/pmtiles@4/dist/pmtiles.js');
-      if (!window.basemaps) await js('https://unpkg.com/@protomaps/basemaps@5/dist/basemaps.js');
+      if (!window.pmtiles) await js('https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js', 'sha384-pbKNZbDshUsLnZMIVsn/t+j3xEY9PGfuX5Z22l5rcy/obXz3EwaMx1F5d9sRsJMn');
+      if (!window.basemaps) await js('https://cdn.jsdelivr.net/npm/@protomaps/basemaps@5.7.2/dist/basemaps.js', 'sha384-fzuU7k7ZWwfZAe1+3h7plrSA6dNazJaM2NsKVwcrReJLK0gwVwyOSyPwROl9m1M0');
       const proto = new pmtiles.Protocol(); maplibregl.addProtocol('pmtiles', proto.tile);
       const url = new URL('mapa/regiao.pmtiles', location.href).href;
       const h = await fetch(url, { method: 'HEAD' }).catch(() => null);
