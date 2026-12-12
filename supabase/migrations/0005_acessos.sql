@@ -1,0 +1,4 @@
+-- Aparelhos e acessos: aplicada no Supabase como "acessos_aparelhos" e "acessos_somente_rpc".
+-- função public.registrar_acesso(p_disp, p_aparelho): registra o aparelho em docs(col='acessos');
+-- aparelho novo (quando o usuário já tinha outro registrado) cria aviso tipo 'acesso' para o master.
+-- docs_ler: 'acessos' só master; docs_incluir/docs_alterar: 'acessos' só master (o registro é feito pela função).

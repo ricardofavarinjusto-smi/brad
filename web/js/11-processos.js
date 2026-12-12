@@ -57,6 +57,9 @@ async function desfazerProc(r){
 function renderProc(){
   if(db&&!procUnsub){procUnsub=db.collection('processos').onSnapshot(s=>{procs=toRows(s);if(document.body.dataset.v==='processos')renderProc()},()=>{})}
   const el=$('#procBody');if(!el)return;
+  if(!eu.perms){const abas=`<div class="chips" style="margin-bottom:10px"><button type="button" class="chip" data-paba="ops" aria-pressed="${procAba==='ops'}">Operações nos pedidos</button><button type="button" class="chip" data-paba="apar" aria-pressed="${procAba==='apar'}">Aparelhos e acessos</button></div>`;
+    if(procAba==='apar'){el.innerHTML=abas+htmlAparelhos();return}
+    setTimeout(()=>{if(!el.querySelector('[data-paba]'))el.insertAdjacentHTML('afterbegin',abas)},0)}
   const f=procFiltro,q=f.q.trim().replace(/^#/,'');
   const ls=procs.filter(r=>(!q||String(r.numero)===q||String(r.nota)===q||normN(r.cliente).includes(normN(q)))&&(!f.por||r.por===f.por)&&(!f.acao||r.acao===f.acao)&&(!f.de||r.t.slice(0,10)>=f.de)&&(!f.ate||r.t.slice(0,10)<=f.ate)).sort((a,b)=>b.t.localeCompare(a.t));
   const pors=[...new Set(procs.map(r=>r.por).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')),acoes=['Inclusão','Edição','Status','Exclusão','Desfeito'];
@@ -82,3 +85,18 @@ function renderProc(){
 document.addEventListener('input',e=>{if(e.target.id==='prQ'){procFiltro.q=e.target.value;clearTimeout(renderProc.t);renderProc.t=setTimeout(()=>{renderProc();const i=$('#prQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
 document.addEventListener('change',e=>{const m={prPor:'por',prAcao:'acao',prDe:'de',prAte:'ate'}[e.target.id];if(m){procFiltro[m]=e.target.value;renderProc()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-prdesf]');if(!b)return;const r=procs.find(x=>x.id===b.dataset.prdesf);if(!r)return;b.disabled=true;try{await desfazerProc(r)}finally{b.disabled=false}});
+
+// ---------- APARELHOS E ACESSOS (só master) ----------
+let procAba='ops',acessos=[],acessosUnsub=null;
+function htmlAparelhos(){
+  if(db&&!acessosUnsub){acessosUnsub=db.collection('acessos').onSnapshot(s=>{acessos=toRows(s);if(document.body.dataset.v==='processos'&&procAba==='apar')renderProc()},()=>{})}
+  const pess={};for(const a of acessos)(pess[a.login||a.uid]||=[]).push(a);
+  const ks=Object.keys(pess).sort((a,b)=>String(pess[a][0].nome||a).localeCompare(String(pess[b][0].nome||b),'pt-BR'));
+  const dt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  const rec=7*864e5;
+  return `<div class="box"><h2 style="margin:0 0 4px">Aparelhos e acessos</h2><p class="meta" style="margin:0">Cada aparelho em que o usuário entrou no BRad. Quando alguém entra por um aparelho novo, você recebe um aviso no sino. Limpar os dados do navegador faz o aparelho aparecer como novo.</p></div>`+
+   (!ks.length?'<p class="empty">Nenhum acesso registrado ainda. Os aparelhos aparecem aqui a partir do próximo login de cada usuário.</p>':
+   ks.map(k=>{const l=pess[k].sort((a,b)=>String(b.ultimo).localeCompare(String(a.ultimo)));
+     return `<h3 class="sub">${esc(l[0].nome||k)} <small class="meta">${esc(l[0].login||'')} · ${l.length} aparelho(s)</small></h3><div class="scroll"><table class="rt"><thead><tr><th>Aparelho</th><th>Primeiro acesso</th><th>Último acesso</th><th>Acessos</th></tr></thead><tbody>${l.map(a=>`<tr><td>${esc(a.aparelho||'?')}${Date.now()-new Date(a.primeiro).getTime()<rec?' <span class="st" style="--c:#e6261f">novo</span>':''}</td><td>${dt(a.primeiro)}</td><td>${dt(a.ultimo)}</td><td class="n">${a.vezes||1}</td></tr>`).join('')}</tbody></table></div>`}).join(''));
+}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-paba]');if(!b)return;procAba=b.dataset.paba;renderProc()});

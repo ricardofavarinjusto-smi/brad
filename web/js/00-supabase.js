@@ -115,6 +115,7 @@
   // ---------- login ----------
   window.sbAuth = {
     temUsu: true,
+    async registrarAcesso(disp, aparelho) { const { data: r, error } = await sb.rpc('registrar_acesso', { p_disp: disp, p_aparelho: aparelho }); if (error) throw error; return r; },
     async rotaParadas(rota, data) { const { data: r, error } = await sb.rpc('rota_paradas', { p_rota: rota, p_data: data }); if (error) throw error; return r || []; },
     uid: () => sessao?.user?.id || null,
     async verificar() { const { data } = await sb.rpc('existem_usuarios'); this.temUsu = !!data; return this.temUsu; },

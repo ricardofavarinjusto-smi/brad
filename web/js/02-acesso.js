@@ -154,10 +154,16 @@ $('#sum').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.da
 $('#nav').onclick=e=>{if(e.target.id==='sair')return sair();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;SETOR[m]?setView('setor',m):setView(m)};
 /* ---------- USUÁRIOS E LIBERAÇÕES ---------- */
 let usuarios=[],dono=false,usuOk=false,donoOk=false;
-function liberarTudo(nome){liberado=true;eu.perms=null;eu.login='';if(nome)eu.nome=nome;irInicio()}
+// identifica o aparelho (fica guardado nele) e registra o acesso; aparelho novo avisa o master
+function idAparelho(){try{let d=localStorage.getItem('brad_disp');if(!d){d=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('brad_disp',d)}return d}catch(e){return ''}}
+function nomeAparelho(){const u=navigator.userAgent;const so=/Android/i.test(u)?'Android':/iPhone|iPad|iPod/i.test(u)?'iPhone/iPad':/Windows/i.test(u)?'Windows':/Mac OS X/i.test(u)?'Mac':/Linux/i.test(u)?'Linux':'Outro';
+  const nav=/Edg\//.test(u)?'Edge':/OPR\/|Opera/.test(u)?'Opera':/SamsungBrowser/.test(u)?'Samsung Internet':/Firefox\//.test(u)?'Firefox':/CriOS|Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Navegador';
+  const app=matchMedia('(display-mode: standalone)').matches||/; wv\)/.test(u)?' (app instalado)':'';return `${so} · ${nav}${app}`}
+function registrarAcesso(){if(!window.sbAuth?.registrarAcesso)return;const d=idAparelho();if(d)sbAuth.registrarAcesso(d,nomeAparelho()).catch(()=>{})}
+function liberarTudo(nome){liberado=true;eu.perms=null;eu.login='';if(nome)eu.nome=nome;registrarAcesso();irInicio()}
 function irInicio(){const h=location.hash.slice(1),ms=modsUsuario();if(SETOR[h]&&pode(h))return setView('setor',h);if(['rota','consulta','relatorio','cadastro','processos','lista','entregas'].includes(h)&&pode(h))return setView(h);if(ms.length===1)return entrarModulo(ms[0].k);setView('modulos')}
 function lerSess(){try{return JSON.parse(localStorage.getItem('bf_sess')||sessionStorage.getItem('bf_sess')||'null')}catch(e){return null}}
-function entrarUsuario(u,lembrar){liberado=true;eu.login=u.login;eu.nome=u.nome||u.login;eu.vendedor=u.vendedor||'';eu.perms=permsDe(u);aplicarFiltro();
+function entrarUsuario(u,lembrar){liberado=true;setTimeout(registrarAcesso,500);eu.login=u.login;eu.nome=u.nome||u.login;eu.vendedor=u.vendedor||'';eu.perms=permsDe(u);aplicarFiltro();
   if(lembrar!==undefined){const v=JSON.stringify({login:u.login,hash:u.hash});try{localStorage.removeItem('bf_sess');sessionStorage.removeItem('bf_sess');(lembrar?localStorage:sessionStorage).setItem('bf_sess',v)}catch(e){}}
   irInicio()}
 function sair(){if(window.sbAuth)sbAuth.sair();eu.vendedor='';eu.perms=null;aplicarFiltro();try{localStorage.removeItem('bf_sess');sessionStorage.removeItem('bf_sess')}catch(e){}liberado=false;eu.login='';eu.perms=null;$('#lsen').value='';$('#lmsg').hidden=true;telaLogin()}

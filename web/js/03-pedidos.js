@@ -396,22 +396,22 @@ async function criarAviso(p){
   if(rdE(p)){const r=p.redesp;a.redesp={etapa:rdE(p),ponto:[r.ponto,r.cidade].filter(Boolean).join(' · '),final:[r.final,rdE(p)===2?p.cidade:(r.cidadeFinal||p.cidade)].filter(Boolean).join(' · ')}}
   if(db){try{await db.collection('avisos').doc(id).set(a)}catch(e){}}else{avisos=[{...a,id},...avisos];renderAvisos()}
 }
-const avisoMeu=a=>{if(!eu.perms)return true;const v=normN(eu.vendedor||eu.nome);return !!v&&normN(a.vendedor)===v};
+const avisoMeu=a=>{if(a.tipo==='acesso')return !eu.perms;if(!eu.perms)return true;const v=normN(eu.vendedor||eu.nome);return !!v&&normN(a.vendedor)===v};
 const chaveLidos=()=>'bf_lidos_'+(eu.login||'dono');
 function lidos(){try{return new Set(JSON.parse(localStorage.getItem(chaveLidos())||'[]'))}catch(e){return new Set()}}
 function marcarLidos(ids){const l=lidos();ids.forEach(i=>l.add(i));try{localStorage.setItem(chaveLidos(),JSON.stringify([...l].slice(-500)))}catch(e){}}
 function meusAvisos(){const lim=new Date(Date.now()-7*864e5).toISOString();return avisos.filter(a=>a.t>=lim&&avisoMeu(a)).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,60)}
-const htmlAviso=a=>`<div>Cliente ${a.codCliente?'cód. '+esc(a.codCliente)+' · ':''}${esc(a.cliente)}</div><div>Pedido ${a.nota?'nº '+esc(a.nota):'#'+a.numero} — ${a.redesp?(a.redesp.etapa===1?'saiu para a <b>1ª etapa (REDESPACHO / troca de veículo)</b>':'saiu para a <b>2ª etapa do redespacho</b> (entrega ao cliente)'):'saiu para entrega'}</div>${a.redesp?(a.redesp.etapa===1?`<div class="avrd">1ª etapa até: ${esc(a.redesp.ponto||'—')}<br>Depois segue em outro veículo até o cliente: ${esc(a.redesp.final||'—')}<br><b>Ainda NÃO vai direto ao cliente</b></div>`:`<div class="avrd">Saindo de: ${esc(a.redesp.ponto||'—')}<br>Até o cliente: ${esc(a.redesp.final||'—')}</div>`):''}<div>rota ${esc(a.rota)} · ${esc(a.data?dBRc(a.data):new Date(a.t).toLocaleDateString('pt-BR'))} às ${new Date(a.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div><div><b>AVISAR O CLIENTE</b></div>`;
+const htmlAviso=a=>a.tipo==='acesso'?`<div><b>${esc(a.nome||a.login)}</b> entrou por um aparelho novo:</div><div>${esc(a.aparelho||'aparelho desconhecido')}</div><div class="meta">Se não foi ele, troque a senha em Usuários e liberações.</div>`:`<div>Cliente ${a.codCliente?'cód. '+esc(a.codCliente)+' · ':''}${esc(a.cliente)}</div><div>Pedido ${a.nota?'nº '+esc(a.nota):'#'+a.numero} — ${a.redesp?(a.redesp.etapa===1?'saiu para a <b>1ª etapa (REDESPACHO / troca de veículo)</b>':'saiu para a <b>2ª etapa do redespacho</b> (entrega ao cliente)'):'saiu para entrega'}</div>${a.redesp?(a.redesp.etapa===1?`<div class="avrd">1ª etapa até: ${esc(a.redesp.ponto||'—')}<br>Depois segue em outro veículo até o cliente: ${esc(a.redesp.final||'—')}<br><b>Ainda NÃO vai direto ao cliente</b></div>`:`<div class="avrd">Saindo de: ${esc(a.redesp.ponto||'—')}<br>Até o cliente: ${esc(a.redesp.final||'—')}</div>`):''}<div>rota ${esc(a.rota)} · ${esc(a.data?dBRc(a.data):new Date(a.t).toLocaleDateString('pt-BR'))} às ${new Date(a.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div><div><b>AVISAR O CLIENTE</b></div>`;
 function renderAvisos(){
   if(!liberado){$('#sino').hidden=true;return}
   const ms=meusAvisos(),l=lidos(),nl=ms.filter(a=>!l.has(a.id)).length;
   $('#sino').hidden=false;$('#sinoN').textContent=nl;$('#sinoN').hidden=!nl;
   document.title=(nl?`(${nl}) `:'')+'Pedidos e Entregas';
-  if($('#avD').open)$('#avBody').innerHTML=ms.length?ms.map(a=>`<div class="aviso ${l.has(a.id)?'':'novo'}"><b>Pedido em rota${a.redesp?' — REDESPACHO '+a.redesp.etapa+'ª etapa':''}</b> · <span class="num">${dh(a.t)}</span>${htmlAviso(a)}</div>`).join(''):'<p class="meta">Nenhum aviso nos últimos 7 dias.</p>';
-  if(avisosVistos){const novos=ms.filter(a=>!avisosVistos.has(a.id)&&!l.has(a.id));if(novos.length&&eu.perms)mostrarBanner(novos[0],novos.length)}
+  if($('#avD').open)$('#avBody').innerHTML=ms.length?ms.map(a=>`<div class="aviso ${l.has(a.id)?'':'novo'}"><b>${a.tipo==='acesso'?'🔐 Aparelho novo':'Pedido em rota'+(a.redesp?' — REDESPACHO '+a.redesp.etapa+'ª etapa':'')}</b> · <span class="num">${dh(a.t)}</span>${htmlAviso(a)}</div>`).join(''):'<p class="meta">Nenhum aviso nos últimos 7 dias.</p>';
+  if(avisosVistos){const novos=ms.filter(a=>!avisosVistos.has(a.id)&&!l.has(a.id));if(novos.length&&(eu.perms||novos[0].tipo==='acesso'))mostrarBanner(novos[0],novos.length)}
   avisosVistos=new Set(avisos.map(a=>a.id));
 }
-function mostrarBanner(a,n){const b=$('#avBanner');b.innerHTML=`<b>Pedido em rota${a.redesp?' — REDESPACHO '+a.redesp.etapa+'ª etapa':''}${n>1?` (+${n-1})`:''}</b>${htmlAviso(a)}<button type="button" class="btn" id="avOk">Ok</button>`;b.hidden=false}
+function mostrarBanner(a,n){const b=$('#avBanner');b.innerHTML=`<b>${a.tipo==='acesso'?'🔐 Aparelho novo':'Pedido em rota'+(a.redesp?' — REDESPACHO '+a.redesp.etapa+'ª etapa':'')}${n>1?` (+${n-1})`:''}</b>${htmlAviso(a)}<button type="button" class="btn" id="avOk">Ok</button>`;b.hidden=false}
 $('#avBanner').onclick=e=>{if(e.target.id==='avOk'){$('#avBanner').hidden=true;marcarLidos(meusAvisos().map(a=>a.id));renderAvisos()}};
 $('#sino').onclick=()=>{$('#avD').showModal();renderAvisos();setTimeout(()=>{marcarLidos(meusAvisos().map(a=>a.id));$('#avBanner').hidden=true;renderAvisosCount()},1500)};
 function renderAvisosCount(){const ms=meusAvisos(),l=lidos(),nl=ms.filter(a=>!l.has(a.id)).length;$('#sinoN').textContent=nl;$('#sinoN').hidden=!nl;document.title=(nl?`(${nl}) `:'')+'Pedidos e Entregas'}
