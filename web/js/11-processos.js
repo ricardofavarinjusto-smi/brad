@@ -61,8 +61,8 @@ function renderProc(){
     if(procAba==='apar'){el.innerHTML=abas+htmlAparelhos();return}
     setTimeout(()=>{if(!el.querySelector('[data-paba]'))el.insertAdjacentHTML('afterbegin',abas)},0)}
   const f=procFiltro,q=f.q.trim().replace(/^#/,'');
-  const ls=procs.filter(r=>(!q||String(r.numero)===q||String(r.nota)===q||normN(r.cliente).includes(normN(q)))&&(!f.por||r.por===f.por)&&(!f.acao||r.acao===f.acao)&&(!f.de||r.t.slice(0,10)>=f.de)&&(!f.ate||r.t.slice(0,10)<=f.ate)).sort((a,b)=>b.t.localeCompare(a.t));
-  const pors=[...new Set(procs.map(r=>r.por).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')),acoes=['Inclusão','Edição','Status','Exclusão','Desfeito'];
+  const ls=procs.filter(r=>(!q||String(r.numero)===q||String(r.nota)===q||normN(r.cliente).includes(normN(q)))&&(!f.por||normN(r.por)===normN(f.por))&&(!f.acao||r.acao===f.acao)&&(!f.de||r.t.slice(0,10)>=f.de)&&(!f.ate||r.t.slice(0,10)<=f.ate)).sort((a,b)=>b.t.localeCompare(a.t));
+  const pors=(()=>{const m=new Map();for(const n of [...procs.map(r=>r.por),...usuarios.filter(u=>u.ativo!==false).map(u=>u.nome||u.login)])if(n){const k=normN(n);if(!m.has(k))m.set(k,String(n).toUpperCase())}return [...m.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))})(),acoes=['Inclusão','Edição','Status','Exclusão','Desfeito'];
   const MAX=300,cor={'Inclusão':'#00a05a','Edição':'#0a5cff','Status':'#7a5cff','Exclusão':'#e6261f','Desfeito':'#8a939e'};
   const podeDesf=!soLeitura();
   el.innerHTML=`<div class="box" style="gap:10px"><h2 style="margin:0">Processos</h2>
