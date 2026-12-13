@@ -726,7 +726,7 @@ function abrirAvulsa(p){if(eu.perms)return toast('Parada avulsa: '+(p.obs||''));
   f.hidden=false;$('#avNovo').hidden=true;f.dataset.edit=p.id;f.nome.value=p.cliente||'';f.endereco.value=p.endereco||'';f.cidade.value=p.cidade||'';f.gps.value=coordsDe(p.localGps)||'';f.obs.value=p.obs||'';
   $('#avDel').hidden=false;$('#avOk').textContent='Salvar alterações';f.scrollIntoView({block:'center',behavior:'smooth'});f.nome.focus()}
 document.addEventListener('submit',async e=>{if(e.target.id!=='avForm')return;e.preventDefault();if(bloqueado())return;
-  const f=e.target,v=Object.fromEntries(new FormData(f)),{nome,data}=rSel,sd=rSel.saida||1,gps=coordsDe(v.gps||'');
+  const f=e.target,v=Object.fromEntries(new FormData(f)),{nome,data}=rSel,sd=rSel.saida||1,gps=coordsDe(v.gps||'')||coordsDe(v.endereco||'');if(!coordsDe(v.gps||'')&&coordsDe(v.endereco||''))v.endereco=''; // GPS colado no campo endereço
   if(!v.endereco.trim()&&!gps)return toast('Informe o endereço ou o GPS.');
   if(f.dataset.edit){const p=todosPedidos.find(x=>x.id===f.dataset.edit);if(!p)return;
     const q={...p,cliente:v.nome.trim().toUpperCase(),endereco:v.endereco.trim(),cidade:v.cidade.trim(),localGps:gps||'',obs:v.obs.trim(),atualizado:new Date().toISOString()};

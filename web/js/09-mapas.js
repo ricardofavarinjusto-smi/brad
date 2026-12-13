@@ -96,7 +96,7 @@ async function mbPreparar(ls,nums){
   try{await mbImagem(d2.v)}catch(e){mbxErr=mbMsg(e)}
 }
 function mbMsg(e){const c=e?.code||'';return c==='server_not_connected'?'Conecte o Mapbox na sua conta do Claude para ver o mapa real.':c==='permission_denied'||c==='consent_denied'?'Permissão do Mapbox negada.':'Mapbox indisponível agora ('+(c||'erro')+').'}
-function mbPonto(p){const c=coordsDe(p.localGps);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,fonte:'gps'}}const q=mbQ(p),g=q&&mbGeo[q];return g?{...g,fonte:'end'}:null}
+function mbPonto(p){const c=coordsDe(p.localGps)||(rdE(p)!==1&&coordsDe(endEntrega(p)));if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,fonte:'gps'}}const q=mbQ(p),g=q&&mbGeo[q];return g?{...g,fonte:'end'}:null}
 function mbDados(ls,nums){
   const g=[];ls.forEach((p,i)=>{let gr=g.find(x=>x.num===nums[i]);if(!gr){gr={num:nums[i],ps:[],pt:null};g.push(gr)}gr.ps.push(p);if(!gr.pt)gr.pt=mbPonto(p)});
   const orq=origem(ls);let o=null;const oc=coordsDe(orq);if(oc){const[a,b]=oc.split(',').map(Number);o={lat:a,lng:b}}else if(orq&&mbGeo[orq])o=mbGeo[orq];if(!o)o=pontoOrigem(ls);
