@@ -44,8 +44,8 @@ function stepper(p){
   if(['cortado','colado','separado'].includes(p.status))ok.add(atual);
   const ia=ETAPAS.findIndex(e=>e[0]===atual);
   for(const [k] of ETAPAS)if(ETAPAS.findIndex(e=>e[0]===k)>ia){feitas.delete(k);ok.delete(k)}
-  // chegou à colagem (ou depois): o corte conta como feito e pronto, mesmo sem ter passado pelo módulo Corte
-  if(ia>ETAPAS.findIndex(e=>e[0]==='corte')){feitas.add('corte');ok.add('corte')}
+  // na colagem (aguardando ou colado): o corte conta como feito e pronto; separação/rota/entregue não presumem corte nem colagem
+  if(atual==='colagem'){feitas.add('corte');ok.add('corte')}
   if(p.redesp){
     const E=[...ETAPAS.slice(0,4),['rota1','Na rota','1ª etapa'],['redesp','Redespacho'],['rota2','Na rota','2ª etapa'],['entregue','Entregue']];
     const e2=rdE(p)===2||p.redesp.fim;
