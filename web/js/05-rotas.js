@@ -132,7 +132,7 @@ function renderRotaDet(){
       <div class="g2"><label>Cidade<input name="cidade" list="avCids" placeholder="Cidade"></label><label>GPS (opcional)<input name="gps" placeholder="-25.35, -54.24"></label></div>
       <datalist id="avCids">${CIDADES.map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>
       <label>O que fazer nesse endereço<textarea name="obs" rows="3" required placeholder="Ex.: buscar 2 rolos de lona; deixar nota fiscal; recolher cheque"></textarea></label>
-      <div class="ract"><button type="button" class="btn" id="avX">Cancelar</button><button class="btn pri">Adicionar à rota</button></div></form></div>`}</details></aside>`;
+      <div class="ract"><button type="button" class="btn" id="avDel" hidden style="color:var(--red,#d33);margin-right:auto">🗑 Excluir parada</button><button type="button" class="btn" id="avX">Cancelar</button><button class="btn pri" id="avOk">Adicionar à rota</button></div></form></div>`}</details></aside>`;
   $('#rbody').innerHTML=`
     <div class="ract"><button class="btn" id="rvolta">← Rotas</button></div>
     <div class="rdet">${mini}${mapaVivo(ls,nums)}<div class="rmain">
@@ -435,7 +435,7 @@ $('#rbody').onclick=async e=>{
     if(k==='cancelado'){rSel=null}
     toast(`${n} pedido(s) da rota → ${stOf(k).n}`);return renderRota();
   }
-  if(t.dataset.ped)return abrirPedido(t.dataset.ped);
+  if(t.dataset.ped){const av=todosPedidos.find(x=>x.id===t.dataset.ped);if(av?.avulsa)return abrirAvulsa(av);return abrirPedido(t.dataset.ped)}
   if(t.id==='rmapa'){if(eu.perms)return;return abrirMapa()}
   if(t.id==='inclOk')return incluirNaRota();
   if(t.id==='rotim')return organizar(t);
@@ -719,10 +719,18 @@ async function mgGeocodificar(m){
 }
 
 // ---------- PARADA AVULSA: endereço extra que o entregador precisa passar ----------
-document.addEventListener('click',e=>{if(e.target.id==='avNovo'){const f=$('#avForm');f.hidden=false;e.target.hidden=true;f.nome.focus()}if(e.target.id==='avX'){$('#avForm').hidden=true;$('#avNovo').hidden=false}});
+document.addEventListener('click',e=>{if(e.target.id==='avNovo'){const f=$('#avForm');f.hidden=false;e.target.hidden=true;f.nome.focus()}if(e.target.id==='avX'){const f=$('#avForm');f.hidden=true;f.reset();delete f.dataset.edit;$('#avDel').hidden=true;$('#avOk').textContent='Adicionar à rota';$('#avNovo').hidden=false}
+  if(e.target.id==='avDel'){const id=$('#avForm').dataset.edit,b=document.querySelector(`[data-avrem="${id}"]`);if(b){b.dataset.ok='1';b.click()}}});
+// clicar no nome da parada avulsa: abre o formulário para editar ou excluir
+function abrirAvulsa(p){if(eu.perms)return toast('Parada avulsa: '+(p.obs||''));const f=$('#avForm');if(!f)return;
+  f.hidden=false;$('#avNovo').hidden=true;f.dataset.edit=p.id;f.nome.value=p.cliente||'';f.endereco.value=p.endereco||'';f.cidade.value=p.cidade||'';f.gps.value=coordsDe(p.localGps)||'';f.obs.value=p.obs||'';
+  $('#avDel').hidden=false;$('#avOk').textContent='Salvar alterações';f.scrollIntoView({block:'center',behavior:'smooth'});f.nome.focus()}
 document.addEventListener('submit',async e=>{if(e.target.id!=='avForm')return;e.preventDefault();if(bloqueado())return;
   const f=e.target,v=Object.fromEntries(new FormData(f)),{nome,data}=rSel,sd=rSel.saida||1,gps=coordsDe(v.gps||'');
   if(!v.endereco.trim()&&!gps)return toast('Informe o endereço ou o GPS.');
+  if(f.dataset.edit){const p=todosPedidos.find(x=>x.id===f.dataset.edit);if(!p)return;
+    const q={...p,cliente:v.nome.trim().toUpperCase(),endereco:v.endereco.trim(),cidade:v.cidade.trim(),localGps:gps||'',obs:v.obs.trim(),atualizado:new Date().toISOString()};
+    log(q,'Parada avulsa editada');if(await salvar(q)){toast('Parada avulsa atualizada.');renderRota()}return}
   const lsR=paradasRota(nome,data,todosPedidos,sd),naRota=lsR.some(p=>p.status==='rota'),agora=new Date().toISOString();
   const q={id:'av'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),avulsa:true,numero:0,nota:'',cliente:v.nome.trim().toUpperCase(),
     endereco:v.endereco.trim(),endManual:true,localGps:gps||'',cidade:v.cidade.trim(),obs:v.obs.trim(),rota:nome,data,saida:sd,
