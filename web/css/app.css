@@ -414,3 +414,4 @@ body.seminc #phint{display:none!important}
 .relabas{margin:14px 0 14px;padding:0;background:none;border-radius:0}
 .relabas .chip{background:var(--blue);color:#fff;border:2px solid var(--blue)}
 .relabas .chip[aria-pressed=true]{background:#fff;color:var(--blue);border-color:var(--blue)}
+.avform{display:grid;gap:8px;margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:12px}.avform label{margin:0}

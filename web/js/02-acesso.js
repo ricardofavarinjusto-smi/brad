@@ -9,7 +9,8 @@ const soVerSetor=k=>!!eu.perms&&!eu.perms.includes(k)&&eu.perms.includes(VER_SO[
 const soProprios=()=>!!eu.perms&&(eu.perms.includes('proprios')||Object.values(VER_SO).some(x=>eu.perms.includes(x)));
 const meuPedido=p=>(eu.login&&p.criadoPor===eu.login)||(normF(p.vendedor)&&(normF(p.vendedor)===normF(eu.vendedor||eu.nome)||normF(p.vendedor).split(' ')[0]===normF(eu.vendedor||eu.nome).split(' ')[0]&&!(eu.vendedor||eu.nome).trim().includes(' ')));
 let idxVer=0; // muda a cada alteração nos pedidos: os índices de busca (dupsDe, ligados) se refazem
-function aplicarFiltro(){idxVer++;pedidos=soProprios()?todosPedidos.filter(meuPedido):todosPedidos}
+// paradas avulsas (endereços extras da rota) não são pedidos: ficam fora das listas, contagens e relatórios
+function aplicarFiltro(){idxVer++;const reais=todosPedidos.filter(p=>!p.avulsa);pedidos=soProprios()?reais.filter(meuPedido):reais}
 const soLeitura=()=>!!eu.perms?.includes('leitura')||(document.body.dataset.v==='setor'&&VER_SO[setorAtual]&&soVerSetor(setorAtual));
 const podeIncluir=()=>!soLeitura()&&(!eu.perms||eu.perms.includes('incluir'));
 function bloqueado(){if(soLeitura()){toast('Usuário somente visualização — não pode alterar');return true}return false}
@@ -42,7 +43,7 @@ let entData=null;
 /* ---------- ENTREGA TOTAL / PARCIAL ---------- */
 const seloEntParcial=p=>p.entParcial&&p.status==='entregue'?`<div class="parcsel entparc">◐ Entrega PARCIAL em ${esc(dh(p.entParcial.t))} por ${esc(p.entParcial.por||'')}${p.entParcial.falta?' — faltou: '+esc(p.entParcial.falta):''}</div>`:'';
 function escolherEntrega(o){return new Promise(res=>{
-  if(rdE(o)===1)return res({tipo:'total'}); // chegada no ponto de redespacho
+  if(rdE(o)===1||o.avulsa)return res({tipo:'total'}); // chegada no ponto de redespacho / parada avulsa concluída
   const d=document.createElement('dialog');d.className='entdlg';document.body.appendChild(d);
   const fim=v=>{d.close();d.remove();res(v)};
   const passo1=()=>{d.innerHTML=`<div class="colwrap"><h2>Confirmar entrega</h2><p class="meta">#${o.numero}${o.nota?' · Nº '+esc(o.nota):''} — ${esc(o.cliente)}</p>
@@ -95,7 +96,7 @@ function renderEntregas(){
       return `<div class="entped ${feito?'feito':''}" data-entp="${nums[i]}" style="--c:${stOf(p.status).c}">
         <div class="entinfo">
           <div class="row" style="gap:8px;align-items:center"><span class="entn">${nums[i]}</span><span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span>${seloRedesp?seloRedesp(p):''}</div>
-          <div class="cset-num nbig"><small>#${p.numero} ·</small> ${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</div>
+          ${numHtml(p)}
           <h3 style="margin:2px 0;font-size:20px">${esc(p.cliente)}</h3>
           <p style="margin:0;font-size:15px">${semLocal(p)?'<span class="warn">Sem endereço/GPS</span>':esc(coordsDe(p.localGps)&&rdE(p)!==1?'GPS: '+coordsDe(p.localGps)+(cidEnt(p)?' · '+cidEnt(p):''):(endEntrega(p)||'')+' · '+(cidEnt(p)||''))}</p>
           ${p.telefone?`<div class="meta">Tel.: ${esc(p.telefone)}</div>`:''}

@@ -394,7 +394,10 @@ async function mudar(o,st){
 /* ---------- AVISOS AOS VENDEDORES ---------- */
 let avisos=[],avisosVistos=null;
 const codCli=c=>{const m=String(c||'').match(/^\s*(\d+)\s*-\s*(.+)$/);return m?{cod:m[1],nome:m[2].trim()}:{cod:'',nome:String(c||'')}};
+// número grande do pedido; parada avulsa mostra o que fazer no lugar do número
+const numHtml=p=>p.avulsa?`<div class="cset-num nbig">📍 Parada avulsa</div><div class="msg" style="margin:4px 0;white-space:pre-wrap"><b>O que fazer:</b> ${esc(p.obs||'')}</div>`:`<div class="cset-num nbig"><small>#${p.numero} ·</small> ${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</div>`;
 async function criarAviso(p){
+  if(p.avulsa)return;
   const cc=codCli(p.cliente),id='a'+Date.now()+Math.random().toString(36).slice(2,6);
   const a={tipo:'rota',t:new Date().toISOString(),pedidoId:p.id,numero:p.numero,nota:p.nota||'',codCliente:cc.cod,cliente:cc.nome,vendedor:p.vendedor||'',rota:(p.rota||'')+(p.rota?rotSaida(p.rota,p.data,sOf(p)):''),data:p.data||'',por:eu.nome||''};
   if(rdE(p)){const r=p.redesp;a.redesp={etapa:rdE(p),ponto:[r.ponto,r.cidade].filter(Boolean).join(' · '),final:[r.final,rdE(p)===2?p.cidade:(r.cidadeFinal||p.cidade)].filter(Boolean).join(' · ')}}

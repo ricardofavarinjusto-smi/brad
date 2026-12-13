@@ -51,7 +51,7 @@ function rotasDias(){
 const chaveEnd=p=>{if(!p.endereco&&!coordsDe(p.localGps)&&!p.localGps)return 'id:'+p.id;return String(endOf(p)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(n|no|nº|numero)\b\.?/g,'').replace(/[^a-z0-9.-]/g,'')};
 function efetivos(ls,base){const m={};ls.forEach((p,i)=>{const k=chaveEnd(p);m[k]=Math.min(m[k]??Infinity,base(p,i))});return ls.map((p,i)=>m[chaveEnd(p)])}
 function paradasRota(nome,data,base,saida){
-  const sv=+saida||1,ls=(base||pedidos).filter(p=>p.rota===nome&&p.data===data&&sOf(p)===sv&&p.status!=='cancelado');
+  const sv=+saida||1,src=(!base||base===pedidos)?pedidos.concat(todosPedidos.filter(p=>p.avulsa)):base,ls=src.filter(p=>p.rota===nome&&p.data===data&&sOf(p)===sv&&p.status!=='cancelado');
   const ef=new Map(efetivos(ls,p=>p.rotaOrdem??999).map((v,i)=>[ls[i],v]));
   ls.sort((a,b)=>ef.get(a)-ef.get(b)||(a.rotaOrdem??999)-(b.rotaOrdem??999)||per(a)-per(b)||CIDADES.indexOf(a.cidade)-CIDADES.indexOf(b.cidade)||a.numero-b.numero);
   const g=new Map();for(const p of ls){const k=chaveEnd(p);if(!g.has(k))g.set(k,[]);g.get(k).push(p)}
@@ -126,7 +126,13 @@ function renderRotaDet(){
   const barra=`<div class="sdbar">${sds.map(x=>{const inf=infoRota(nome,data,x),n=paradasRota(nome,data,todosPedidos,x).length;return `<button type="button" class="sdb" data-sd="${x}" aria-pressed="${x===sd}"><b>${x}ª saída</b><span>${inf.veiculo?esc(placa(inf.veiculo)):'sem veículo'} · ${n} pedido(s)${vTot(x)}</span></button>`}).join('')}${eu.perms?'':`<button type="button" class="sdb novo" id="sdNova"><b>+ Nova saída</b><span>mesma rota e dia</span></button>`}</div>`;
   const mini=`<aside class="rmini"><details open><summary><b>Ordem de entrega</b><span class="num">${ls.length} pedido(s)</span></summary>
     <p class="meta" style="margin:4px 0 8px">Arraste o número para mover, ou toque nele e digite a posição.</p>
-    <ol class="stops mini">${ls.map((p,i)=>`<li class="ord ${p.status==='entregue'?'done':''}"><button class="ordn" data-ord="${i}" aria-label="Entrega ${nums[i]} — mudar ordem">${nums[i]}</button><button type="button" class="minome" data-ped="${p.id}" title="Abrir pedido"><b>${esc(p.cliente)}</b><span class="num">#${p.numero}${p.nota?' · Nº '+esc(p.nota):''}</span></button><span>${coordsDe(p.localGps)&&rdE(p)!==1?'GPS '+esc(coordsDe(p.localGps))+(cidEnt(p)?' · '+esc(cidEnt(p)):''):endEntrega(p)?esc([endEntrega(p),cidEnt(p)].filter(Boolean).join(' · ')):'<span class="warn">Sem endereço/GPS</span>'}</span>${seloRet(p)}${seloDup(p)}${seloRedesp(p)}${p.status!=='entregue'&&!soProprios()&&!soLeitura()?`<button type="button" class="rdbtn" data-rd="${p.id}">${rdE(p)===2?'Editar 2ª etapa':rdE(p)===1?'Editar redespacho':'↪ Redespacho'}</button>`:''}</li>`).join('')}</ol></details></aside>`;
+    <ol class="stops mini">${ls.map((p,i)=>`<li class="ord ${p.status==='entregue'?'done':''}"><button class="ordn" data-ord="${i}" aria-label="Entrega ${nums[i]} — mudar ordem">${nums[i]}</button><button type="button" class="minome" data-ped="${p.id}" title="Abrir pedido"><b>${esc(p.cliente)}</b><span class="num">${p.avulsa?'📍 Parada avulsa'+(p.obs?' · '+esc(p.obs):''):'#'+p.numero+(p.nota?' · Nº '+esc(p.nota):'')}</span></button>${p.avulsa&&!eu.perms?`<button type="button" class="linkbtn" data-avrem="${p.id}" style="font-size:12px">✕ Remover parada</button>`:''}<span>${coordsDe(p.localGps)&&rdE(p)!==1?'GPS '+esc(coordsDe(p.localGps))+(cidEnt(p)?' · '+esc(cidEnt(p)):''):endEntrega(p)?esc([endEntrega(p),cidEnt(p)].filter(Boolean).join(' · ')):'<span class="warn">Sem endereço/GPS</span>'}</span>${seloRet(p)}${seloDup(p)}${seloRedesp(p)}${p.status!=='entregue'&&!p.avulsa&&!soProprios()&&!soLeitura()?`<button type="button" class="rdbtn" data-rd="${p.id}">${rdE(p)===2?'Editar 2ª etapa':rdE(p)===1?'Editar redespacho':'↪ Redespacho'}</button>`:''}</li>`).join('')}</ol>${eu.perms?'':`<div class="avbox"><button type="button" class="btn" id="avNovo" style="width:100%;margin-top:8px">📍 Inserir endereço avulso</button>
+      <form id="avForm" hidden class="avform"><label>Nome do local<input name="nome" required placeholder="Ex.: Posto Ipiranga, Casa do João, Fornecedor X"></label>
+      <label>Endereço<input name="endereco" placeholder="Rua, número, bairro"></label>
+      <div class="g2"><label>Cidade<input name="cidade" list="avCids" placeholder="Cidade"></label><label>GPS (opcional)<input name="gps" placeholder="-25.35, -54.24"></label></div>
+      <datalist id="avCids">${CIDADES.map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>
+      <label>O que fazer nesse endereço<textarea name="obs" rows="3" required placeholder="Ex.: buscar 2 rolos de lona; deixar nota fiscal; recolher cheque"></textarea></label>
+      <div class="ract"><button type="button" class="btn" id="avX">Cancelar</button><button class="btn pri">Adicionar à rota</button></div></form></div>`}</details></aside>`;
   $('#rbody').innerHTML=`
     <div class="ract"><button class="btn" id="rvolta">← Rotas</button></div>
     <div class="rdet">${mini}${mapaVivo(ls,nums)}<div class="rmain">
@@ -163,7 +169,7 @@ function renderRotaDet(){
     </div>
     <ol class="stops">${o?`<li class="start"><div class="row" style="align-items:center"><b>Saída — loja</b>${eu.perms?`<b>${esc(lojaNome(lj))}</b>`:`<select id="rsaida" aria-label="Loja de saída">${LOJAS.map(l=>`<option value="${l}" ${l===lj?'selected':''}>${esc(lojaNome(l))}</option>`).join('')}</select>${infoRota(nome,data,sd).lojaSaida?'':'<span class="num">(automática)</span>'}`}</div><div class="meta">${esc(o)}</div></li>`:''}${ls.map((p,i)=>{const wa=waOf(p.telefone),gp=usaGps(p);return `<li class="${p.status==='entregue'?'done':''} ord"><button class="ordn" data-ord="${i}" title="Arraste para mudar a ordem (solte sobre outro número para o mesmo endereço)" aria-label="Entrega ${nums[i]} — mudar ordem">${nums[i]}</button>
       <div style="--c:${stOf(p.status).c}">${stepper(p)}</div>${p.fotoId?`<span class="thumbw" data-z="${esc(p.fotoId)}"><img class="thumb" src="${imgOf(p.fotoId)}" alt="Cópia do pedido" loading="lazy"></span>`:''}
-      <div class="cset-num nbig"><small>#${p.numero} ·</small> ${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</div><div class="cli c0cli">${esc(p.cliente)}</div>
+      ${numHtml(p)}<div class="cli c0cli">${esc(p.cliente)}</div>
       ${seloParcial(p)}${seloRet(p)}${seloDup(p)}${seloRedesp(p)}${ligados(p)}${entregaAntesEnvio(p)?`<div class="meta warn">⚠ Entrega anterior ao envio do pedido (${esc(dBRc(dataEnvio(p)))}).</div>`:''}
       <div class="meta">${gp?(coordsDe(p.localGps)||p.localGps?`GPS: ${esc(endOf(p))}`:'<span class="warn">GPS/Mapa sem localização</span>'):esc(endEntrega(p)||'Sem endereço')} · ${esc(p.cidade)} · <span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span></div>
       ${!eu.perms&&p.telhas?`<div class="meta" style="white-space:pre-wrap"><b>Telhas:</b> ${esc(p.telhas)}</div>`:''}
@@ -468,7 +474,7 @@ function abrirDrive(){
     <div style="--c:${stOf(p.status).c};margin-top:10px">${stepper(p)}</div>
     ${p.fotoId?fotoSetorHtml(p):''}
     <h2 style="font-size:28px;margin:8px 0 0">${esc(p.cliente)}</h2>
-    <div class="cset-num nbig"><small>#${p.numero} ·</small> ${p.nota?'Nº '+esc(p.nota):'#'+p.numero}</div><div class="row"><span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span></div>
+    ${numHtml(p)}<div class="row"><span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span></div>
     <p style="font-size:18px;margin:6px 0">${semLocal(p)?'<span class="warn">Sem endereço/GPS</span>':esc(coordsDe(p.localGps)&&rdE(p)!==1?'GPS: '+coordsDe(p.localGps)+(cidEnt(p)?' · '+cidEnt(p):''):(endEntrega(p)||'')+' · '+(cidEnt(p)||''))}</p>
     ${p.telhas?`<p class="itens"><b>Telhas:</b> ${esc(p.telhas)}</p>`:''}
     ${p.confTelhas?`<div style="margin:6px 0"><span class="${p.confTelhas.ok===false?'warn':p.confTelhas.ok?'gpsok':'num'}" style="white-space:normal;border-radius:10px;display:inline-block;padding:6px 10px">${esc(p.confTelhas.texto)}</span></div>`:''}
@@ -711,3 +717,20 @@ async function mgGeocodificar(m){
   await Promise.all([um(),um(),um(),um()]);
   if(mudou){try{mbSalvaGeo()}catch(e){}}
 }
+
+// ---------- PARADA AVULSA: endereço extra que o entregador precisa passar ----------
+document.addEventListener('click',e=>{if(e.target.id==='avNovo'){const f=$('#avForm');f.hidden=false;e.target.hidden=true;f.nome.focus()}if(e.target.id==='avX'){$('#avForm').hidden=true;$('#avNovo').hidden=false}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='avForm')return;e.preventDefault();if(bloqueado())return;
+  const f=e.target,v=Object.fromEntries(new FormData(f)),{nome,data}=rSel,sd=rSel.saida||1,gps=coordsDe(v.gps||'');
+  if(!v.endereco.trim()&&!gps)return toast('Informe o endereço ou o GPS.');
+  const lsR=paradasRota(nome,data,todosPedidos,sd),naRota=lsR.some(p=>p.status==='rota'),agora=new Date().toISOString();
+  const q={id:'av'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),avulsa:true,numero:0,nota:'',cliente:v.nome.trim().toUpperCase(),
+    endereco:v.endereco.trim(),endManual:true,localGps:gps||'',cidade:v.cidade.trim(),obs:v.obs.trim(),rota:nome,data,saida:sd,
+    status:naRota?'rota':'separado',criado:agora,atualizado:agora,criadoPor:eu.login||''};
+  q.rotaOrdem=Math.max(0,...lsR.map(p=>p.rotaOrdem??999))+1; // sempre no fim da rota
+  log(q,`Parada avulsa: ${q.cliente} — ${q.obs}`);
+  manterOrdem=true;let ok=false;try{ok=await salvar(q)}finally{manterOrdem=false}
+  if(ok){toast('Parada avulsa adicionada no fim da rota. Arraste o número para mudar a posição.');renderRota()}});
+document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-avrem]');if(!b||bloqueado())return;const p=todosPedidos.find(x=>x.id===b.dataset.avrem);if(!p)return;
+  if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar remoção?';setTimeout(()=>{b.dataset.ok='';b.textContent='✕ Remover parada'},4000);return}
+  const q={...p,status:'cancelado',atualizado:new Date().toISOString()};log(q,'Parada avulsa removida da rota');if(await salvar(q)){toast('Parada avulsa removida.');renderRota()}});
