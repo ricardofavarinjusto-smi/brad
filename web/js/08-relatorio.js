@@ -76,8 +76,8 @@ function telhasDoPedido(p){
 const FALTA_COLAR=['novo','corte','cortado','colagem'];
 const colavel=m=>/SANDUICHE|EPS|FORRO/.test(m);
 function telhasPorDia(){
-  const h=hoje(),de=$('#telDe').value,ate=$('#telAte').value,atr=$('#telAtr').checked,falta=$('#telModo').value==='falta',ent=!falta&&$('#telEnt').checked;
-  const ls=pedidos.filter(p=>p.data&&p.status!=='cancelado'&&(!falta||FALTA_COLAR.includes(p.status))&&(ent||p.status!=='entregue')&&(p.data>=de||(atr&&p.data<h&&p.status!=='entregue'))&&(!ate||p.data<=ate));
+  const h=hoje(),de=$('#telDe').value,ate=$('#telAte').value,atr=$('#telAtr').checked,modo=$('#telModo').value,falta=modo==='falta',corte=modo==='corte',ent=modo==='todas'&&$('#telEnt').checked;
+  const ls=pedidos.filter(p=>p.data&&p.status!=='cancelado'&&(!falta||FALTA_COLAR.includes(p.status))&&(!corte||['novo','corte'].includes(p.status))&&(ent||p.status!=='entregue')&&(p.data>=de||(atr&&p.data<h&&p.status!=='entregue'))&&(!ate||p.data<=ate));
   const dias={};
   for(const p of ls)for(const t of telhasDoPedido(p)){
     const d=(dias[p.data]||={}),k=t.modelo,r=(d[k]||={modelo:k,m:0,pc:0,m2:0,peds:new Set(),texto:false});
@@ -89,14 +89,16 @@ function telhasPorDia(){
 const fmtN=(n,c=2)=>n?n.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c}):'';
 function renderTelhas(){
   if(!$('#telDe').value){const d=new Date();$('#telDe').value=hoje();d.setDate(d.getDate()+14);$('#telAte').value=isoD(d)}
-  const falta=$('#telModo').value==='falta';$('#telEntL').hidden=falta;
-  $('#telDesc').textContent=falta?'Todas as telhas dos pedidos ainda não colados (coladas ou não, inclusive as que não precisam colar), pela quantidade do pedido, separadas por modelo e por dia de entrega. Pedidos já colados, em separação, na rota ou entregues não entram.':'Todas as telhas programadas, pela quantidade do pedido (não pela observação), separadas por modelo e por dia de entrega.';
+  const modo=$('#telModo').value,falta=modo==='falta';$('#telEntL').hidden=modo!=='todas';
+  document.querySelectorAll('#relAbas [data-relab]').forEach(x=>{if(x.dataset.relab==='tel'||x.dataset.relab==='corte')x.setAttribute('aria-pressed',$('[data-relsec="tel"]').hidden?'false':String(x.dataset.relab===(modo==='corte'?'corte':'tel')))});
+  $('#telTit').textContent=modo==='corte'?'Telhas não cortadas, por dia de entrega':'Telhas por dia de entrega';
+  $('#telDesc').textContent=modo==='corte'?'Telhas dos pedidos que ainda não foram cortados (na logística ou aguardando corte), pela quantidade do pedido, separadas por modelo e por dia de entrega.':falta?'Todas as telhas dos pedidos ainda não colados (coladas ou não, inclusive as que não precisam colar), pela quantidade do pedido, separadas por modelo e por dia de entrega. Pedidos já colados, em separação, na rota ou entregues não entram.':'Todas as telhas programadas, pela quantidade do pedido (não pela observação), separadas por modelo e por dia de entrega.';
   const{dias,semQt}=telhasPorDia(),h=hoje(),ks=Object.keys(dias).sort();
   const tabela=(rows,tit)=>`<div class="scroll"><table class="rt"><thead><tr><th>${tit}</th><th>Metros</th><th>Peças</th><th>m²</th><th>Pedidos</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.modelo)}${r.texto?' <span class="warn" title="Pedido antigo sem itens lidos — quantidade tirada do campo Telhas">*</span>':''}</td><td class="n">${fmtN(r.m)}</td><td class="n">${fmtN(r.pc,0)}</td><td class="n">${fmtN(r.m2)}</td><td><small class="meta">${[...r.peds].sort((a,b)=>a-b).map(n=>'#'+n).join(' ')}</small></td></tr>`).join('')}
     ${rows.length>1?`<tr class="tot"><td>Total</td><td class="n">${fmtN(rows.reduce((s,r)=>s+r.m,0))}</td><td class="n">${fmtN(rows.reduce((s,r)=>s+r.pc,0),0)}</td><td class="n">${fmtN(rows.reduce((s,r)=>s+r.m2,0))}</td><td></td></tr>`:''}</tbody></table></div>`;
   const ord=o=>Object.values(o).sort((a,b)=>(b.m+b.m2+b.pc)-(a.m+a.m2+a.pc));
   const geral={};for(const k of ks)for(const r of Object.values(dias[k])){const g=(geral[r.modelo]||={modelo:r.modelo,m:0,pc:0,m2:0,peds:new Set(),texto:false});g.m+=r.m;g.pc+=r.pc;g.m2+=r.m2;r.peds.forEach(n=>g.peds.add(n));if(r.texto)g.texto=true}
-  $('#telBody').innerHTML=!ks.length?`<p class="empty">${falta?'Nenhuma telha faltando colar nesse período.':'Nenhuma telha programada nesse período.'}</p>`:
+  $('#telBody').innerHTML=!ks.length?`<p class="empty">${modo==='corte'?'Nenhuma telha faltando cortar nesse período.':falta?'Nenhuma telha faltando colar nesse período.':'Nenhuma telha programada nesse período.'}</p>`:
     ks.map(k=>`<h3 class="sub">${k<h?'<span class="warn">Atrasado</span> ':''}${k===h?'Hoje · ':''}${esc(new Date(k+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'}))}</h3>${tabela(ord(dias[k]),'Modelo')}`).join('')+
     (ks.length>1?`<h3 class="sub">Total do período, por modelo</h3>${tabela(ord(geral),'Modelo')}`:'')+
     (Object.values(geral).some(r=>r.texto)?'<p class="meta">* Pedido lançado antes da leitura dos itens: a quantidade veio do campo Telhas do pedido. Confira.</p>':'')+
@@ -108,7 +110,7 @@ $('#telCsv').onclick=async()=>{
   const{dias}=telhasPorDia(),n=v=>v?v.toFixed(2).replace('.',','):'';
   const rows=[['Data de entrega','Modelo','Metros','Peças','m²','Pedidos']];
   for(const k of Object.keys(dias).sort())for(const r of Object.values(dias[k]).sort((a,b)=>a.modelo.localeCompare(b.modelo)))rows.push([dBRc(k),r.modelo,n(r.m),r.pc?String(r.pc):'',n(r.m2),[...r.peds].sort((a,b)=>a-b).map(x=>'#'+x).join(' ')]);
-  try{await downloads.save({filename:`${$('#telModo').value==='falta'?'telhas-faltam-colar':'telhas-por-dia'}-${$('#telDe').value}-a-${$('#telAte').value}.csv`,data:'﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n')});toast('Planilha gerada')}catch(e){toast('Download cancelado')}
+  try{await downloads.save({filename:`${{falta:'telhas-faltam-colar',corte:'telhas-nao-cortadas'}[$('#telModo').value]||'telhas-por-dia'}-${$('#telDe').value}-a-${$('#telAte').value}.csv`,data:'﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n')});toast('Planilha gerada')}catch(e){toast('Download cancelado')}
 };
 $('#relPres').onclick=e=>{const b=e.target.closest('[data-pr]');if(b)relPreset(b.dataset.pr)};
 $('#relDe').onchange=renderRel;$('#relAte').onchange=renderRel;
@@ -154,6 +156,8 @@ $('#colCsv').onclick=async()=>{
   try{await downloads.save({filename:`colagem-${$('#colDe').value}-a-${$('#colAte').value}.csv`,data:'﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n')});toast('Planilha gerada')}catch(e){toast('Download cancelado')}
 };
 // abas do relatório: Entregas · Telhas programadas · Colagem executada (lembra a última aberta)
-$('#relAbas').onclick=e=>{const b=e.target.closest('[data-relab]');if(!b)return;const k=b.dataset.relab;try{localStorage.setItem('brad_relaba',k)}catch(_){}
-  document.querySelectorAll('#relAbas [data-relab]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('[data-relsec]').forEach(x=>x.hidden=x.dataset.relsec!==k)};
+$('#relAbas').onclick=e=>{const b=e.target.closest('[data-relab]');if(!b)return;let k=b.dataset.relab;
+  if(k==='corte'||k==='tel'){const m=$('#telModo');if(k==='corte'){if(m.value!=='corte'){m.dataset.ant=m.value;m.value='corte'}}else if(m.value==='corte')m.value=m.dataset.ant||'falta'}
+  const sec=k==='corte'?'tel':k;try{localStorage.setItem('brad_relaba',k)}catch(_){}
+  document.querySelectorAll('#relAbas [data-relab]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('[data-relsec]').forEach(x=>x.hidden=x.dataset.relsec!==sec);if(sec==='tel')renderTelhas()};
 {let k='ent';try{k=localStorage.getItem('brad_relaba')||'ent'}catch(_){}const b=document.querySelector(`#relAbas [data-relab="${k}"]`);if(b&&k!=='ent')b.click()}

@@ -70,7 +70,7 @@
   <section id="cadastro"><div id="cadBody"></div></section>
   <section id="processos"><div id="procBody"></div></section>
   <section id="relatorio">
-    <div class="chips relabas" id="relAbas"><button type="button" class="chip" data-relab="ent" aria-pressed="true">🚚 Entregas</button><button type="button" class="chip" data-relab="tel" aria-pressed="false">📐 Telhas programadas</button><button type="button" class="chip" data-relab="col" aria-pressed="false">🧩 Colagem executada</button></div>
+    <div class="chips relabas" id="relAbas"><button type="button" class="chip" data-relab="ent" aria-pressed="true">🚚 Entregas</button><button type="button" class="chip" data-relab="tel" aria-pressed="false">📐 Telhas programadas</button><button type="button" class="chip" data-relab="corte" aria-pressed="false">✂️ Telhas não cortadas</button><button type="button" class="chip" data-relab="col" aria-pressed="false">🧩 Colagem executada</button></div>
     <div data-relsec="ent">
     <div class="box">
       <h2>Relatório de entregas</h2>
@@ -84,11 +84,11 @@
     </div>
     <div data-relsec="tel" hidden>
     <div class="box">
-      <h2>Telhas por dia de entrega</h2>
+      <h2 id="telTit">Telhas por dia de entrega</h2>
       <p class="meta" style="margin:0" id="telDesc"></p>
       <div class="g2"><label>De<input type="date" id="telDe"></label><label>Até<input type="date" id="telAte"></label></div>
       <label class="chk"><input type="checkbox" id="telAtr" checked> Incluir pedidos atrasados (data já passou e não foram entregues)</label>
-      <label>Mostrar<select id="telModo"><option value="falta">Telhas de pedidos ainda não colados</option><option value="todas">Todas as telhas programadas</option></select></label>
+      <label>Mostrar<select id="telModo"><option value="falta">Telhas de pedidos ainda não colados</option><option value="todas">Todas as telhas programadas</option><option value="corte">Telhas ainda não cortadas</option></select></label>
       <label class="chk" id="telEntL" hidden><input type="checkbox" id="telEnt"> Incluir pedidos já entregues</label>
     </div>
     <div id="telBody"></div>
