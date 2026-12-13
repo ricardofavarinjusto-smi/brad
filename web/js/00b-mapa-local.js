@@ -1,7 +1,7 @@
 /* Mapa da região sem Mapbox: o fundo das ruas vem do arquivo mapa/regiao.pmtiles (OpenStreetMap, publicado junto com o app)
    e é desenhado com o MapLibre (gratuito). Fora da região, o app volta a usar o Mapbox. */
 window.mapaLocal = (() => {
-  const CAIXA = { o: -54.75, l: -53.70, s: -25.72, n: -24.72 };
+  const CAIXA = { o: -54.75, l: -53.25, s: -25.72, n: -24.55 };
   const dentro = (lng, lat) => lng >= CAIXA.o && lng <= CAIXA.l && lat >= CAIXA.s && lat <= CAIXA.n;
   // bibliotecas com versão fixa e conteúdo conferido (integrity): uma versão adulterada não roda
   const js = (u, h) => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = u; s.integrity = h; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => erro(new Error('não carregou ' + u)); document.head.appendChild(s); });
