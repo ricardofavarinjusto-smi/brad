@@ -37,7 +37,8 @@ const ehGps=p=>p.fonte==='gps'||/\b(gps|mapa)\b/i.test(p.obs||'');
 const coordsDe=t=>{
   let x=String(t||'');try{x=decodeURIComponent(x)}catch(e){}
   x=x.replace(/[−–]/g,'-');
-  const ok=(a,b)=>{a=+a;b=+b;return Math.abs(a)<=90&&Math.abs(b)<=180&&!(a===0&&b===0)?`${+a.toFixed(6)},${+b.toFixed(6)}`:''};
+  const ok=(a,b)=>{a=+a;b=+b;if(a>15&&a<35&&Math.abs(b)>34&&Math.abs(b)<75)a=-a;if(b>34&&b<75&&a<0)b=-b; // sinal de menos esquecido (sul do Brasil: latitude e longitude negativas)
+    return Math.abs(a)<=90&&Math.abs(b)<=180&&!(a===0&&b===0)?`${+a.toFixed(6)},${+b.toFixed(6)}`:''};
   let m=x.match(/(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/);if(m)return ok(m[1],m[2]);
   m=x.match(/(-?\d{1,2},\d{3,})\s*[;\s]\s*(-?\d{1,3},\d{3,})/);if(m)return ok(m[1].replace(',','.'),m[2].replace(',','.'));
   m=x.match(/(\d{1,2})\s*°\s*(\d{1,2})\s*['’′]\s*([\d.,]+)\s*(?:["”″]|'')?\s*([NS])[\s,]*(\d{1,3})\s*°\s*(\d{1,2})\s*['’′]\s*([\d.,]+)\s*(?:["”″]|'')?\s*([EWLO])/i);

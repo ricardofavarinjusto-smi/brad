@@ -98,7 +98,9 @@ async function mbPreparar(ls,nums){
 function mbMsg(e){const c=e?.code||'';return c==='server_not_connected'?'Conecte o Mapbox na sua conta do Claude para ver o mapa real.':c==='permission_denied'||c==='consent_denied'?'Permissão do Mapbox negada.':'Mapbox indisponível agora ('+(c||'erro')+').'}
 // pedido/parada que não tem como aparecer no mapa (sem GPS e endereço não encontrado). Enquanto a busca não terminou, não marca.
 function semPontoMapa(p){if(typeof mbx==='undefined'||!mbx||mbPonto(p))return false;const q=mbQ(p);return !q||mbGeo[q]===null}
-function mbPonto(p){const c=coordsDe(p.localGps)||(rdE(p)!==1&&coordsDe(endEntrega(p)));if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,fonte:'gps'}}const q=mbQ(p),g=q&&mbGeo[q];return g?{...g,fonte:'end'}:null}
+// redespacho: o ponto do mapa vem só do que foi cadastrado no redespacho (1ª etapa = ponto de transbordo, 2ª = entrega final)
+function gpsDoPonto(p){const r=p.redesp,e=rdE(p);if(r&&typeof r==='object'&&e){return coordsDe(e===1?r.gpsPonto:r.gpsFinal)||coordsDe(endEntrega(p))}return coordsDe(p.localGps)||coordsDe(endEntrega(p))}
+function mbPonto(p){const c=gpsDoPonto(p);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,fonte:'gps'}}const q=mbQ(p),g=q&&mbGeo[q];return g?{...g,fonte:'end'}:null}
 function mbDados(ls,nums){
   const g=[];ls.forEach((p,i)=>{let gr=g.find(x=>x.num===nums[i]);if(!gr){gr={num:nums[i],ps:[],pt:null};g.push(gr)}gr.ps.push(p);if(!gr.pt)gr.pt=mbPonto(p)});
   const orq=origem(ls);let o=null;const oc=coordsDe(orq);if(oc){const[a,b]=oc.split(',').map(Number);o={lat:a,lng:b}}else if(orq&&mbGeo[orq])o=mbGeo[orq];if(!o)o=pontoOrigem(ls);
@@ -203,7 +205,7 @@ function cmGet(id){if(id==='ep:form')return cmForm;if(String(id).startsWith('ep:
 const epPseudo=e=>({id:'ep:'+e.cod,endereco:e.endereco||'',cidade:e.cidade||'',localGps:e.localGps||'',endManual:true});
 var cmV={},cmImg={},cmUlt={},cmT={},cmFila=[],cmAtivos=0,cmObs=null,cmArr=null,cmSoltou=0;
 const CMW=340,CMH=240;
-function cmPonto(p){const c=coordsDe(p.localGps);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,fonte:'gps'}}const q=mbQ(p),g=q&&mbGeo[q];return g?{...g,fonte:'end'}:null}
+function cmPonto(p){const c=gpsDoPonto(p);if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,fonte:'gps'}}const q=mbQ(p),g=q&&mbGeo[q];return g?{...g,fonte:'end'}:null}
 function cmVista(p,pt){const o=cmV[p.id];return o&&o.lat0===pt.lat&&o.lng0===pt.lng?o:{z:15,lng:pt.lng,lat:pt.lat}}
 const cmK=v=>v.z+'|'+v.lng.toFixed(5)+'|'+v.lat.toFixed(5);
 const cmXY=(v,p)=>({x:CMW/2+mercX(p.lng,v.z)-mercX(v.lng,v.z),y:CMH/2+mercY(p.lat,v.z)-mercY(v.lat,v.z)});
