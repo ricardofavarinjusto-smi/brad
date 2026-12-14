@@ -115,7 +115,7 @@ function mbAgendar(){clearTimeout(mbTimer);mbCarreg=true;mbTimer=setTimeout(asyn
   if(mbPend.has(sig))return;mbPend.add(sig);try{await mbPreparar(a.ls,a.nums)}finally{mbPend.delete(sig);mbCarreg=false}
   if(mvLast&&JSON.stringify(mvLast.ls.map(p=>p.id))===sig){const el=rmapaAtual();if(el){const t=document.createElement('div');t.innerHTML=mapaVivo(mvLast.ls,mvLast.nums,true);el.replaceWith(t.firstElementChild)}marcarSemMapa()}},400)}
 // depois que o mapa terminou de procurar os endereços, marca na lista quem ficou sem ponto
-function marcarSemMapa(){document.querySelectorAll('.stops.mini [data-ped]').forEach(b=>{const p=todosPedidos.find(x=>x.id===b.dataset.ped);if(!p)return;const tem=b.parentElement.querySelector('.semmapa');if(semPontoMapa(p)&&!tem)b.insertAdjacentHTML('afterend','<span class="semmapa">⚠ Não aparece no mapa</span>');else if(tem&&!semPontoMapa(p))tem.remove()})}
+function marcarSemMapa(){if(mvLast){const k=document.querySelector('.rmini .rkm');if(k)k.textContent=kmRotaTxt(mvLast.ls,mvLast.nums)}document.querySelectorAll('.stops.mini [data-ped]').forEach(b=>{const p=todosPedidos.find(x=>x.id===b.dataset.ped);if(!p)return;const tem=b.parentElement.querySelector('.semmapa');if(semPontoMapa(p)&&!tem)b.insertAdjacentHTML('afterend','<span class="semmapa">⚠ Não aparece no mapa</span>');else if(tem&&!semPontoMapa(p))tem.remove()})}
 
 let mbOver=null,mbUltImg=null,mbImgT=0;
 function rmapaAtual(){return document.body.dataset.v==='entregas'?document.querySelector('#entregas .rmapa'):[...document.querySelectorAll('.rmapa')].find(x=>!x.closest('#entregas'))}
