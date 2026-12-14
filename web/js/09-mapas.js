@@ -96,6 +96,8 @@ async function mbPreparar(ls,nums){
   try{await mbImagem(d2.v)}catch(e){mbxErr=mbMsg(e)}
 }
 function mbMsg(e){const c=e?.code||'';return c==='server_not_connected'?'Conecte o Mapbox na sua conta do Claude para ver o mapa real.':c==='permission_denied'||c==='consent_denied'?'Permissão do Mapbox negada.':'Mapbox indisponível agora ('+(c||'erro')+').'}
+// pedido/parada que não tem como aparecer no mapa (sem GPS e endereço não encontrado). Enquanto a busca não terminou, não marca.
+function semPontoMapa(p){if(typeof mbx==='undefined'||!mbx||mbPonto(p))return false;const q=mbQ(p);return !q||mbGeo[q]===null}
 function mbPonto(p){const c=coordsDe(p.localGps)||(rdE(p)!==1&&coordsDe(endEntrega(p)));if(c){const[a,b]=c.split(',').map(Number);return{lat:a,lng:b,fonte:'gps'}}const q=mbQ(p),g=q&&mbGeo[q];return g?{...g,fonte:'end'}:null}
 function mbDados(ls,nums){
   const g=[];ls.forEach((p,i)=>{let gr=g.find(x=>x.num===nums[i]);if(!gr){gr={num:nums[i],ps:[],pt:null};g.push(gr)}gr.ps.push(p);if(!gr.pt)gr.pt=mbPonto(p)});
@@ -109,7 +111,9 @@ function mbDados(ls,nums){
 }
 function mbAgendar(){clearTimeout(mbTimer);mbCarreg=true;mbTimer=setTimeout(async()=>{const a=mvLast;if(!a)return;const sig=JSON.stringify(a.ls.map(p=>p.id));
   if(mbPend.has(sig))return;mbPend.add(sig);try{await mbPreparar(a.ls,a.nums)}finally{mbPend.delete(sig);mbCarreg=false}
-  if(mvLast&&JSON.stringify(mvLast.ls.map(p=>p.id))===sig){const el=rmapaAtual();if(el){const t=document.createElement('div');t.innerHTML=mapaVivo(mvLast.ls,mvLast.nums,true);el.replaceWith(t.firstElementChild)}}},400)}
+  if(mvLast&&JSON.stringify(mvLast.ls.map(p=>p.id))===sig){const el=rmapaAtual();if(el){const t=document.createElement('div');t.innerHTML=mapaVivo(mvLast.ls,mvLast.nums,true);el.replaceWith(t.firstElementChild)}marcarSemMapa()}},400)}
+// depois que o mapa terminou de procurar os endereços, marca na lista quem ficou sem ponto
+function marcarSemMapa(){document.querySelectorAll('.stops.mini [data-ped]').forEach(b=>{const p=todosPedidos.find(x=>x.id===b.dataset.ped);if(!p)return;const tem=b.parentElement.querySelector('.semmapa');if(semPontoMapa(p)&&!tem)b.insertAdjacentHTML('afterend','<span class="semmapa">⚠ Não aparece no mapa</span>');else if(tem&&!semPontoMapa(p))tem.remove()})}
 
 let mbOver=null,mbUltImg=null,mbImgT=0;
 function rmapaAtual(){return document.body.dataset.v==='entregas'?document.querySelector('#entregas .rmapa'):[...document.querySelectorAll('.rmapa')].find(x=>!x.closest('#entregas'))}
@@ -181,10 +185,11 @@ function mapaReal(ls,nums){
     const cls=['mpin',rmSel===gr.num?'sel':'',gr.ps.every(x=>x.status==='entregue')?'ent':''].join(' ');
     return `<g class="${cls}" data-mg="${gr.num}"><title>${esc(gr.num+'. '+gr.ps.map(x=>x.cliente).join(' / '))}</title><circle cx="${p.x}" cy="${p.y}" r="13" stroke-width="2"/><text x="${p.x}" y="${p.y+5}" font-size="14" text-anchor="middle">${gr.num}</text></g>`}).join('');
   const sem=g.filter(x=>!x.pt);
+  const avisoSem=sem.length?`<div class="msg erro" style="margin:0 0 8px;font-size:13px">⚠ <b>${sem.length===1?'1 ponto de entrega não está indicado no mapa':sem.length+' pontos de entrega não estão indicados no mapa'}:</b> ${sem.map(x=>`<b>${x.num}</b> ${esc(x.ps[0].cliente||'')}`).join(' · ')}. Confira o endereço ou cole o GPS no pedido.</div>`:'';
   let km=rota&&rota.km!=null?rota.km:0;if(!(rota&&rota.km!=null))for(let i=1;i<cam.length;i++)km+=kmEntre(cam[i-1],cam[i]);
   const cab=rota&&rota.km!=null?`≈ ${km.toFixed(1).replace('.',',')} km · ${Math.round(rota.min)} min pelas ruas`:`≈ ${Math.round(km)} km em linha reta`;
   const carregando=mbCarreg?'<span class="num">carregando mapa…</span>':'';
-  return `<aside class="rmapa"><div class="row"><b>Mapa da rota</b><span class="num">${cab}</span>${carregando}</div>
+  return `<aside class="rmapa"><div class="row"><b>Mapa da rota</b><span class="num">${cab}</span>${carregando}</div>${avisoSem}
     <div class="mwrap"><div class="mzoom"><button type="button" data-mz="1" title="Aproximar" aria-label="Aproximar">+</button><button type="button" data-mz="-1" title="Afastar" aria-label="Afastar">−</button><button type="button" data-mz="0" title="Ver a rota inteira" aria-label="Ver a rota inteira">⤢</button></div>
     <svg class="mreal" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa da sequência de entregas"><g class="mpan">
       ${bg}
