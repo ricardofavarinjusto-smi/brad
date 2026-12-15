@@ -45,6 +45,8 @@
     }
     return out;
   }
+  // depois de gravar, já atualiza a cópia local (não espera o aviso em tempo real, que pode atrasar ou se perder)
+  function localJa(col, id, fn) { const s = subs.get(col); if (!s || col === 'usuarios') return; const at = s.mapa.get(id); s.mapa.set(id, { id, data: fn(at && at.data) }); avisar(s); }
   function avisar(s) { clearTimeout(s.t); s.t = setTimeout(() => { const snap = comoSnap([...s.mapa.values()]); for (const cb of s.cbs) try { cb(snap); } catch (e) { console.error(e); } }, 40); }
   async function carregar(col) {
     const s = subs.get(col);
@@ -90,8 +92,10 @@
       async set(d) {
         if (col === 'usuarios') return usuarioSalvar(d);
         const { error } = await sb.rpc('doc_gravar', { p_col: col, p_id: id, p_data: d }); if (error) throw error;
+        localJa(col, id, () => ({ ...d }));
       },
-      async update(d) { const { error } = await sb.rpc('doc_mesclar', { p_col: col, p_id: id, p_patch: d }); if (error) throw error; },
+      async update(d) { const { error } = await sb.rpc('doc_mesclar', { p_col: col, p_id: id, p_patch: d }); if (error) throw error;
+        localJa(col, id, atual => { const n = { ...(atual || {}) }; for (const [k, v] of Object.entries(d)) { if (v === null) delete n[k]; else n[k] = v; } return n; }); },
       async delete() {
         if (col === 'usuarios') { const u = subs.get('usuarios')?.mapa.get(id)?.data; return usuarioChamar({ acao: 'excluir', login: u?.login || id }); }
         const { error } = await sb.from('docs').delete().eq('col', col).eq('id', id); if (error) throw error;
