@@ -1,5 +1,5 @@
 /* Conexão com o banco de dados e início do app */
-const toRows=snap=>{const d=snap?.docs||(Array.isArray(snap)?snap:[]);return d.map(x=>({id:x.id,...(typeof x.data==='function'?x.data():(x.data||x))}))};
+const toRows=snap=>{const d=snap?.docs||(Array.isArray(snap)?snap:[]);return d.map(x=>({...(typeof x.data==='function'?x.data():(x.data||x)),id:x.id}))}; // o id do documento sempre vence um 'id' guardado dentro dos dados
 setView('login');
 const timer=setTimeout(()=>{if(!usuOk){if(!db){usuOk=donoOk=true;liberarTudo()}else $('#lcarr').textContent='Demorando para carregar… verifique a internet e reabra o app.'}if(!col)$('#mode').textContent='Modo de teste: os dados não estão sendo salvos. Abra o app pelo link do claude.ai, logado, para usar de verdade.'},10000);
 (async()=>{
