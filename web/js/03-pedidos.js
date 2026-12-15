@@ -153,14 +153,14 @@ function renderSum(){
 }
 let pedAberto=null;
 function abrirPedido(id){pedAberto=id;renderPedD();if(!$('#pedD').open)$('#pedD').showModal()}
-function renderPedD(){const p=pedidos.find(x=>x.id===pedAberto);if(!p){if($('#pedD').open)$('#pedD').close();return}$('#pedBody').innerHTML=card(p,'master')}
+function renderPedD(){const p=pedidos.find(x=>x.id===pedAberto)||todosPedidos.find(x=>x.id===pedAberto);if(!p){if($('#pedD').open)$('#pedD').close();return}$('#pedBody').innerHTML=card(p,'master')}
 $('#pedD').addEventListener('close',()=>{pedAberto=null});
 document.addEventListener('click',e=>{const b=e.target.closest?.('.linkb[data-ped]');if(!b)return;e.preventDefault();e.stopPropagation();abrirPedido(b.dataset.ped)},true);
 $('#pedFechar').onclick=()=>$('#pedD').close();
 $('#pedBody').onclick=async e=>{
   const ed=e.target.closest('[data-ed]');if(ed){$('#pedD').close();return abrir(ed.dataset.ed)}
   const b=e.target.closest('[data-st]');if(!b)return;
-  const o=pedidos.find(x=>x.id===b.dataset.id);if(o){await mudar(o,b.dataset.st);renderPedD()}
+  const o=todosPedidos.find(x=>x.id===b.dataset.id);if(o){await mudar(o,b.dataset.st);renderPedD()}
 };
 function refresh(){
   if(pedAberto&&$('#pedD').open)renderPedD();
@@ -426,6 +426,7 @@ $('#avFechar').onclick=()=>{$('#avD').close();renderAvisos()};
 
 function abrir(id){
   if(!id&&!podeIncluir()){toast('Seu usuário não tem liberação para incluir pedidos');return}
+  {const av=id&&todosPedidos.find(x=>x.id===id);if(av?.avulsa&&typeof abrirAvulsa==='function'){if($('#pedD').open)$('#pedD').close();return abrirAvulsa(av)}}
   editId=id||null;const p=pedidos.find(x=>x.id===id);f.reset();
   $('#ftit').textContent=p?`Pedido #${p.numero}`:'Novo pedido';$('#del').hidden=!p;
   fillRota(p?.rota);

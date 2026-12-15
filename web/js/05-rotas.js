@@ -268,7 +268,7 @@ $('#rbody').addEventListener('change',async e=>{
   if(e.target.id==='rstSel'){const b=$('#rstOk');b.dataset.c='';b.textContent='Aplicar a todos';return}
   if(e.target.dataset.mvs){
     if(bloqueado())return renderRota();
-    const p=pedidos.find(x=>x.id===e.target.dataset.mvs);if(!p)return;
+    const p=todosPedidos.find(x=>x.id===e.target.dataset.mvs);if(!p)return;
     let n=e.target.value==='nova'?novaSaida():+e.target.value;
     if(e.target.value==='nova'){const k=rKey(rSel.nome,rSel.data,n),d={...infoRota(rSel.nome,rSel.data,n),nome:rSel.nome,data:rSel.data,saida:n,criada:true,removida:false,atualizado:new Date().toISOString()};rotasInfo={...rotasInfo,[k]:d};if(db){try{await db.collection('rotasdia').doc(k).set(d)}catch(err){}}}
     if(n===sOf(p))return;
@@ -441,7 +441,7 @@ $('#rbody').onclick=async e=>{
   if(t.id==='rotim')return organizar(t);
   if(['rdrive','rcsv','rcp','rotim'].includes(t.id)&&eu.perms)return;
   if(t.id==='rdrive'){drvI=null;return abrirDrive()}
-  if(t.dataset.ent){const o=pedidos.find(x=>x.id===t.dataset.ent);if(o)await mudar(o,'entregue');return}
+  if(t.dataset.ent){const o=todosPedidos.find(x=>x.id===t.dataset.ent);if(o)await mudar(o,'entregue');return}
   if(t.dataset.ed)return abrir(t.dataset.ed);
   if(t.dataset.cli)return editarCliente(t.dataset.cli);
   if(t.dataset.cdel){if(t.dataset.c!=='1'){t.dataset.c='1';t.textContent='Confirmar';return}

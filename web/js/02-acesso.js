@@ -123,7 +123,7 @@ document.addEventListener('click',async e=>{
   if(!e.target.closest('#entregas,#drv'))return;
   const ab=e.target.closest('[data-entab]');if(ab){entAberta=ab.dataset.entab;renderEntregas();return}
   const g=e.target.closest('[data-entgo]');if(g){const [nome,data,sd]=g.dataset.entgo.split('|');rSel={nome,data,saida:+sd||1};drvI=null;return abrirDrive()}
-  const ok=e.target.closest('[data-entok]');if(ok){const o=pedidos.find(x=>x.id===ok.dataset.entok);if(o){ok.disabled=true;if(await confirmarEntrega(o))renderEntregas();else ok.disabled=false}return}
+  const ok=e.target.closest('[data-entok]');if(ok){const o=todosPedidos.find(x=>x.id===ok.dataset.entok);if(o){ok.disabled=true;if(await confirmarEntrega(o))renderEntregas();else ok.disabled=false}return}
   const pg=e.target.closest('#entregas [data-mg]');if(pg&&Date.now()-mbArrastou>300){const el=$(`#entregas [data-entp="${pg.dataset.mg}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('pisca');setTimeout(()=>el.classList.remove('pisca'),1600)}}
 });
 
