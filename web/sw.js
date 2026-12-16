@@ -10,9 +10,30 @@ async function pedirToken() {
   for (const c of await self.clients.matchAll()) c.postMessage({ tipo: 'pede-token' });
   for (let i = 0; i < 30 && !cfg.token; i++) await new Promise(r => setTimeout(r, 100));
 }
+// páginas e scripts do app: busca na internet e guarda uma cópia; sem internet, abre a cópia guardada
+const APP = 'brad-app-v1';
+const LIBS = /^https:\/\/cdn\.jsdelivr\.net\/npm\//;
+async function redePrimeiro(req) {
+  const cache = await caches.open(APP);
+  try {
+    const r = await fetch(req);
+    if (r.ok && (r.type === 'basic' || r.type === 'cors')) cache.put(req, r.clone()).catch(() => {});
+    return r;
+  } catch (err) {
+    const c = await cache.match(req) || await cache.match(req, { ignoreSearch: true })
+      || (req.mode === 'navigate' ? await cache.match(new URL('./', self.registration.scope).href, { ignoreSearch: true }) || await cache.match(new URL('index.html', self.registration.scope).href, { ignoreSearch: true }) : null);
+    if (c) return c;
+    throw err;
+  }
+}
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   const i = u.pathname.indexOf('/_blob/');
+  if (e.request.method === 'GET' && i < 0) {
+    const meu = u.origin === self.location.origin && !/\/mapa\/|versao\.txt$/.test(u.pathname) && !e.request.headers.has('range');
+    if (meu || LIBS.test(e.request.url)) e.respondWith(redePrimeiro(e.request));
+    return;
+  }
   if (u.origin !== self.location.origin || i < 0) return;
   const id = decodeURIComponent(u.pathname.slice(i + 7));
   e.respondWith((async () => {

@@ -173,7 +173,7 @@ let pedUnsub=null,ultSnap=0,pedRetry=null;
 function ouvirPedidos(){
   if(!col)return;clearTimeout(pedRetry);
   try{if(typeof pedUnsub==='function')pedUnsub()}catch(e){}
-  pedUnsub=col.onSnapshot(snap=>{clearTimeout(timer);ultSnap=Date.now();todosPedidos=toRows(snap);aplicarFiltro();$('#mode').textContent='Dados compartilhados com a equipe — atualiza sozinho.';refresh()},
+  pedUnsub=col.onSnapshot(snap=>{clearTimeout(timer);ultSnap=Date.now();todosPedidos=typeof aplicarFila==='function'?aplicarFila(toRows(snap)):toRows(snap);aplicarFiltro();$('#mode').textContent='Dados compartilhados com a equipe — atualiza sozinho.';refresh();if(typeof enviarFila==='function')setTimeout(enviarFila,2000)},
     ()=>{$('#mode').textContent='Sem conexão com os pedidos — tentando de novo…';pedRetry=setTimeout(ouvirPedidos,5000)});
 }
 // só os campos alterados vão para o servidor: duas pessoas mexendo no mesmo pedido não apagam o que a outra fez.
@@ -199,7 +199,11 @@ async function salvar(p){
     p={...p,rotaOrdem:mesmo?mesmo.rotaOrdem:os.length?Math.max(-1,...os)+1:0}}
   const aplicar=v=>{const j=todosPedidos.findIndex(x=>x.id===p.id);if(v)j<0?todosPedidos.push(v):todosPedidos[j]=v;else if(j>=0)todosPedidos.splice(j,1);aplicarFiltro();refresh()};
   aplicar(p); // atualiza todas as telas na hora, sem esperar o servidor
-  if(col){try{const d=antes&&difPedido(antes,p);if(d===null||!antes)await col.doc(p.id).set(p);else if(Object.keys(d).length)await col.doc(p.id).update(d)}catch(e){aplicar(antes);toast('Não foi possível salvar: sem permissão ou sem conexão');ouvirPedidos();return false}}
+  if(col){const ent=typeof entregaDeRota==='function'&&entregaDeRota(antes,p);
+    if(ent&&!navigator.onLine){enfileirar(antes,p);toast('Sem internet: entrega guardada no aparelho. Será enviada sozinha quando o sinal voltar.');return true}
+    try{const d=antes&&difPedido(antes,p),w=d===null||!antes?col.doc(p.id).set(p):Object.keys(d).length?col.doc(p.id).update(d):null;if(w)await(ent?comTempo(w):w)}catch(e){
+    if(ent&&erroRede(e)){enfileirar(antes,p);toast('Sem internet: entrega guardada no aparelho. Será enviada sozinha quando o sinal voltar.');return true}
+    aplicar(antes);toast('Não foi possível salvar: sem permissão ou sem conexão');ouvirPedidos();return false}}
   regProc(antes,p,procCtx);
   return true;
 }
@@ -389,7 +393,7 @@ async function mudar(o,st){
   const p={...o,atualizado:new Date().toISOString()};
   if(st==='tirar'){p.status=o.antesRota||'novo';p.naRota=false;delete p.rotaOrdem;log(p,'Retirado da rota')}
   else{if(st==='rota'){p.antesRota=o.status;p.naRota=true;if(!p.data)p.data=hoje()}if(st!=='rota'&&st!=='entregue')p.naRota=false;p.status=st;log(p,stOf(st).n)}
-  if(await salvar(p)){if(st==='rota'&&o.status!=='rota')criarAviso(p);toast(`#${p.numero} → ${st==='tirar'?'retirado da rota':stOf(p.status).n}`);return p}
+  if(await salvar(p)){if(st==='rota'&&o.status!=='rota')criarAviso(p);toast(typeof naFila==='function'&&naFila(p.id)?`#${p.numero} → Entregue (sem internet: guardado no aparelho, envia sozinho quando o sinal voltar)`:`#${p.numero} → ${st==='tirar'?'retirado da rota':stOf(p.status).n}`);return p}
 }
 /* ---------- AVISOS AOS VENDEDORES ---------- */
 let avisos=[],avisosVistos=null;

@@ -95,7 +95,7 @@ function renderEntregas(){
       const feito=p.status==='entregue';
       return `<div class="entped ${feito?'feito':''}" data-entp="${nums[i]}" style="--c:${stOf(p.status).c}">
         <div class="entinfo">
-          <div class="row" style="gap:8px;align-items:center"><span class="entn">${nums[i]}</span><span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span>${seloRedesp?seloRedesp(p):''}</div>
+          <div class="row" style="gap:8px;align-items:center"><span class="entn">${nums[i]}</span><span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span>${naFila(p.id)?'<span class="st filast">⏳ aguardando envio</span>':''}${seloRedesp?seloRedesp(p):''}</div>
           ${numHtml(p)}
           <h3 style="margin:2px 0;font-size:20px">${esc(p.cliente)}</h3>
           <p style="margin:0;font-size:15px">${semLocal(p)?'<span class="warn">Sem endereço/GPS</span>':esc(coordsDe(p.localGps)&&rdE(p)!==1?'GPS: '+coordsDe(p.localGps)+(cidEnt(p)?' · '+cidEnt(p):''):(endEntrega(p)||'')+' · '+(cidEnt(p)||''))}</p>

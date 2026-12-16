@@ -46,12 +46,24 @@
     return out;
   }
   // depois de gravar, já atualiza a cópia local (não espera o aviso em tempo real, que pode atrasar ou se perder)
-  function localJa(col, id, fn) { const s = subs.get(col); if (!s || col === 'usuarios') return; const at = s.mapa.get(id); s.mapa.set(id, { id, data: fn(at && at.data) }); avisar(s); }
+  function localJa(col, id, fn) { const s = subs.get(col); if (!s || col === 'usuarios') return; const at = s.mapa.get(id); s.mapa.set(id, { id, data: fn(at && at.data) }); avisar(s); cacheGravar(col, s); }
   function avisar(s) { clearTimeout(s.t); s.t = setTimeout(() => { const snap = comoSnap([...s.mapa.values()]); for (const cb of s.cbs) try { cb(snap); } catch (e) { console.error(e); } }, 40); }
+  // ---------- cópia dos dados no aparelho: o app abre sem internet com os últimos dados (ex.: motorista na zona rural) ----------
+  const GUARDAR = new Set(['pedidos', 'rotasdia', 'usuarios', 'config', 'clientes', 'endpadrao']);
+  let idb = null;
+  const abrirIdb = () => idb || (idb = new Promise((ok, erro) => { try { const r = indexedDB.open('brad-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('cols'); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); } catch (e) { erro(e); } }));
+  const idbFaz = (modo, fn) => abrirIdb().then(db => new Promise((ok, erro) => { const t = db.transaction('cols', modo), r = fn(t.objectStore('cols')); t.oncomplete = () => ok(r && r.result); t.onerror = () => erro(t.error); }));
+  const cacheLer = col => idbFaz('readonly', st => st.get(col)).catch(() => null);
+  function cacheGravar(col, s) { if (!GUARDAR.has(col) || !sessao) return; clearTimeout(s.tc); s.tc = setTimeout(() => { const rows = [...s.mapa.values()]; idbFaz('readwrite', st => st.put(rows, col)).catch(() => {}); }, 3000); }
+  const cacheLimpar = () => idbFaz('readwrite', st => st.clear()).catch(() => {});
   async function carregar(col) {
     const s = subs.get(col);
-    try { const rows = await lerTudo(col); s.mapa = new Map(rows.map(r => [r.id, r])); s.carregado = true; avisar(s); }
-    catch (e) { for (const er of s.errs) try { er(e); } catch (_) {} }
+    try { const rows = await lerTudo(col); s.mapa = new Map(rows.map(r => [r.id, r])); s.carregado = true; s.doCache = false; avisar(s); cacheGravar(col, s); }
+    catch (e) {
+      // sem conexão na abertura: usa a última cópia guardada no aparelho
+      if (!s.carregado && GUARDAR.has(col)) { const rows = await cacheLer(col); if (rows && rows.length) { s.mapa = new Map(rows.map(r => [r.id, r])); s.carregado = true; s.doCache = true; avisar(s); return; } }
+      for (const er of s.errs) try { er(e); } catch (_) {}
+    }
   }
   function assinar(col, cb, err) {
     let s = subs.get(col);
@@ -65,7 +77,7 @@
           if (tabela === 'perfis') return carregar(col); // poucas linhas: relê tudo
           const r = ev.new && ev.new.id ? ev.new : null, velho = ev.old;
           if (ev.eventType === 'DELETE') s.mapa.delete(velho.id); else if (r) s.mapa.set(r.id, { id: r.id, data: r.data });
-          avisar(s);
+          avisar(s); cacheGravar(col, s);
         }).subscribe(st => {
           // se a conexão em tempo real caiu (celular em repouso, internet oscilando), relê tudo ao voltar
           if (st === 'SUBSCRIBED') { if (s.caiu) { s.caiu = false; carregar(col); } }
@@ -128,7 +140,7 @@
       const { data, error } = await sb.auth.signInWithPassword({ email: `${login}@${DOMINIO}`, password: senha });
       if (error) return false; sessao = data.session; passaToken(); recarregarTudo(); return true;
     },
-    async sair() { await sb.auth.signOut(); sessao = null; passaToken(); },
+    async sair() { cacheLimpar(); try { await sb.auth.signOut(); } catch (e) {} sessao = null; passaToken(); },
     async proximoNumero() { const { data, error } = await sb.rpc('proximo_numero'); if (error) throw error; return +data; },
     perfilPronto(login, ms = 8000) { // espera o perfil chegar na lista de usuários depois do login
       return new Promise(res => { const t0 = Date.now(); const ver = () => { const u = (typeof usuarios !== 'undefined' ? usuarios : []).find(x => x.login === login); if (u || Date.now() - t0 > ms) return res(u || null); setTimeout(ver, 120); }; ver(); });
@@ -236,7 +248,9 @@
   const user = { isOwner: async () => false, me: async () => ({ name: '' }) };
   const caps = { db, assets, sample, mcp, downloads, user };
   window.claude = { use: async nome => {
-    if (nome === 'db') { try { const { data } = await sb.auth.getSession(); sessao = data.session; passaToken(); } catch (e) {} }
+    if (nome === 'db') { try { const { data } = await sb.auth.getSession(); sessao = data.session; passaToken(); } catch (e) {}
+      // sem internet o login guardado não consegue ser renovado: usa quem estava conectado só para abrir a cópia local
+      if (!sessao && !navigator.onLine) { try { for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(k)) { const j = JSON.parse(localStorage.getItem(k)); if (j?.user?.id) sessao = { user: j.user, access_token: j.access_token, offline: true }; } } catch (e) {} } }
     return caps[nome] ?? null;
   } };
 })();
