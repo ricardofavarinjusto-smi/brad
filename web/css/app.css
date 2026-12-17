@@ -427,3 +427,5 @@ body.seminc #phint{display:none!important}
 .entped.feito.parc{opacity:1;border-left-color:#dc2626}
 .mpin.parc circle{fill:#dc2626!important;opacity:1!important}.mpin.parc text{fill:#fff}
 .rtip li.parc{color:#dc2626}
+
+.rdia .rdtot{margin-left:10px;font-weight:600;color:var(--muted,#667);font-size:.92em;text-transform:none}
