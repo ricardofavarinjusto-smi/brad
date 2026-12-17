@@ -41,6 +41,7 @@ function entrarModulo(k){const m=MODULOS.find(x=>x.k===k);if(!m)return;
 /* ---------- MÓDULO ENTREGAS (motorista) ---------- */
 let entData=null;
 /* ---------- ENTREGA TOTAL / PARCIAL ---------- */
+const entParc=p=>!!(p&&p.entParcial&&p.status==='entregue');
 const seloEntParcial=p=>p.entParcial&&p.status==='entregue'?`<div class="parcsel entparc">◐ Entrega PARCIAL em ${esc(dh(p.entParcial.t))} por ${esc(p.entParcial.por||'')}${p.entParcial.falta?' — faltou: '+esc(p.entParcial.falta):''}</div>`:'';
 function escolherEntrega(o){return new Promise(res=>{
   if(rdE(o)===1||o.avulsa)return res({tipo:'total'}); // chegada no ponto de redespacho / parada avulsa concluída
@@ -93,7 +94,7 @@ function renderEntregas(){
       const gm=/^https?:/.test(dest)?dest:`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(c||dest)}`;
       const waze=c?`https://waze.com/ul?ll=${encodeURIComponent(c)}&navigate=yes`:`https://waze.com/ul?q=${encodeURIComponent(dest)}&navigate=yes`;
       const feito=p.status==='entregue';
-      return `<div class="entped ${feito?'feito':''}" data-entp="${nums[i]}" style="--c:${stOf(p.status).c}">
+      return `<div class="entped ${feito?'feito':''}${entParc(p)?' parc':''}" data-entp="${nums[i]}" style="--c:${stOf(p.status).c}">
         <div class="entinfo">
           <div class="row" style="gap:8px;align-items:center"><span class="entn">${nums[i]}</span><span class="st" style="--c:${stOf(p.status).c}">${stOf(p.status).n}</span>${naFila(p.id)?'<span class="st filast">⏳ aguardando envio</span>':''}${seloRedesp?seloRedesp(p):''}</div>
           ${numHtml(p)}

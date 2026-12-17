@@ -184,7 +184,7 @@ function mapaReal(ls,nums){
   const linha=(rota&&rota.geo?rota.geo:cam).map(P).map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
   const ocup=[];
   const pins=g.map(gr=>{if(!gr.pt)return '';let p=P(gr.pt);const p0=p;let k=0;while(ocup.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<22)&&k<12){k++;const a=k*2.1;p={x:p0.x+Math.cos(a)*24,y:p0.y+Math.sin(a)*24}}ocup.push(p);
-    const cls=['mpin',rmSel===gr.num?'sel':'',gr.ps.every(x=>x.status==='entregue')?'ent':''].join(' ');
+    const cls=['mpin',rmSel===gr.num?'sel':'',gr.ps.every(x=>x.status==='entregue')?'ent':'',gr.ps.some(entParc)?'parc':''].join(' ');
     return `<g class="${cls}" data-mg="${gr.num}"><title>${esc(gr.num+'. '+gr.ps.map(x=>x.cliente).join(' / '))}</title><circle cx="${p.x}" cy="${p.y}" r="13" stroke-width="2"/><text x="${p.x}" y="${p.y+5}" font-size="14" text-anchor="middle">${gr.num}</text></g>`}).join('');
   const sem=g.filter(x=>!x.pt);
   const avisoSem=sem.length?`<div class="msg erro" style="margin:0 0 8px;font-size:13px">⚠ <b>${sem.length===1?'1 ponto de entrega não está indicado no mapa':sem.length+' pontos de entrega não estão indicados no mapa'}:</b> ${sem.map(x=>`<b>${x.num}</b> ${esc(x.ps[0].cliente||'')}`).join(' · ')}. Confira o endereço ou cole o GPS no pedido.</div>`:'';
